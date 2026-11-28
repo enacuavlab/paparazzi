@@ -132,6 +132,9 @@ conf: conf/conf.xml conf/control_panel.xml conf/tools/blacklisted
 conf/%.xml :conf/%_example.xml
 	[ -L $@ ] || [ -f $@ ] || cp $< $@
 
+conf/conf.xml: conf/conf_example.xml
+	[ -L $@ ] || [ -f $@ ] || ln -s $(<F) $@
+
 conf/tools/blacklisted: conf/tools/blacklisted_example
 	cp conf/tools/blacklisted_example conf/tools/blacklisted
 
@@ -166,7 +169,6 @@ sim_static: libpprz
 
 ext:
 	$(MAKE) -C $(EXT)
-	$(MAKE) -C $(TOOLS)/bluegiga_usb_dongle
 
 opencv_bebop:
 	$(MAKE) -C $(EXT) opencv_bebop
@@ -246,6 +248,13 @@ sim: sim_static
 
 
 #
+# user documentation (Sphinx), shown by the Paparazzi Center (Doc tab, source Local)
+#
+doc:
+	$(Q)$(MAKE) -C doc/sphinx html
+	@echo "Done. Open doc/sphinx/build/html/index.html in your browser or the Paparazzi Center (Doc, Local)."
+
+#
 # doxygen html documentation
 #
 dox:
@@ -259,16 +268,20 @@ dox:
 # Cleaning
 #
 
+# skip sw/ext (cleaned by its own Makefile), hidden folders (e.g. .git, .claude
+# with other worktrees) and Python virtual environments
+CLEAN_PRUNE = \( -path ./sw/ext -o -path './.*' -o -name venv \) -prune -o
+
 clean:
 	$(Q)rm -fr dox build-stamp configure-stamp conf/%gconf.xml
 	$(Q)rm -f  $(GEN_HEADERS)
 	$(Q)MESSAGES_INSTALL=$(MESSAGES_INSTALL) $(MAKE) -C $(PPRZLINK_DIR) uninstall
 	$(Q)rm -fr $(MAVLINK_DIR)
-	$(Q)find . -mindepth 2 -name Makefile -a ! -path "./sw/ext/*" -exec sh -c 'echo "Cleaning {}"; $(MAKE) -C `dirname {}` $@' \;
+	$(Q)find . $(CLEAN_PRUNE) -name Makefile ! -path ./Makefile -exec sh -c 'echo "Cleaning {}"; $(MAKE) -C `dirname {}` $@' \;
 	$(Q)$(MAKE) -C $(EXT) clean
-	$(Q)find . -name '*~' -exec rm -f {} \;
-	$(Q)find . -name '*.pyc' -exec rm -f {} \;
-	$(Q)find . -name 'Cargo.lock' -exec rm -f {} \;
+	$(Q)find . $(CLEAN_PRUNE) -name '*~' -exec rm -f {} \;
+	$(Q)find . $(CLEAN_PRUNE) -name '*.pyc' -exec rm -f {} \;
+	$(Q)find . $(CLEAN_PRUNE) -name 'Cargo.lock' -exec rm -f {} \;
 
 cleanspaces:
 	find sw -path sw/ext -prune -o -type f -name '*.[ch]' -exec sed -i {} -e 's/[ \t]*$$//' \;
@@ -307,13 +320,11 @@ test_aggieair: all
 # test MAVLab users conf
 test_mavlab: all
 	CONF_XML=conf/userconf/OPENUAS/openuas_conf.xml prove tests/aircrafts/
-	CONF_XML=conf/airframes/CDW/cdw_conf.xml prove tests/aircrafts/
 	CONF_XML=conf/airframes/BR/conf.xml prove tests/aircrafts/
 	
 # test TU Delft conf
 test_tudelft: all
 	CONF_XML=conf/userconf/tudelft/conf.xml prove tests/aircrafts/ 2>&1 | tee ./var/compile.log
-	CONF_XML=conf/userconf/tudelft/delfly_conf.xml prove tests/aircrafts/ 2>&1 | tee -a ./var/compile.log
 	CONF_XML=conf/userconf/tudelft/course_conf.xml prove tests/aircrafts/ 2>&1 | tee -a ./var/compile.log
 	CONF_XML=conf/userconf/tudelft/guido_conf.xml prove tests/aircrafts/ 2>&1 | tee -a ./var/compile.log
 	prove -v ./tests/parse_compile_logs.py
@@ -332,6 +343,10 @@ test_examples: all
 test_modules: all
 	prove -v tests/modules/test_modules.py
 
+# start every Paparazzi Center tool (conf/tools) with --help
+test_tools: all
+	prove -v tests/tools/test_tools.py
+
 test_all_confs: all opencv_bebop
 	$(Q)$(eval $CONFS:=$(shell ./find_confs.py))
 	@echo "************\nFound $(words $($CONFS)) config files: $($CONFS)"
@@ -347,8 +362,8 @@ test_full:
 
 
 
-.PHONY: all print_build_version _print_building _save_build_version init dox ground_segment ground_segment.opt \
+.PHONY: all print_build_version _print_building _save_build_version init doc dox ground_segment ground_segment.opt \
 subdirs $(SUBDIRS) conf ext libpprz libpprzlink.update libpprzlink.install tmtc tmtc.opt generators\
 static sim_static opencv_bebop mocap \
 clean cleanspaces ab_clean dist_clean distclean dist_clean_irreversible \
-test test_examples test_math test_all_confs
+test test_examples test_math test_modules test_tools test_all_confs

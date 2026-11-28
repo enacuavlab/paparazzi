@@ -1,5 +1,9 @@
-<program command="sw/tools/gcs_launch.py" name="Flight Plan Editor">
-  <arg flag="--" />
+<program command="$pprzgcs" name="Flight Plan Editor">
+  <doc>
+    <description>
+      PprzGCS in flight plan editor mode.
+    </description>
+  </doc>
   <arg flag="-f" />
 </program>
 

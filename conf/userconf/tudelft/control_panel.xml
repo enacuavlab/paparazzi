@@ -1,85 +1,16 @@
 <control_panel name="paparazzi control panel">
 
   <section name="programs">
-    <program name="GCS" command="sw/ground_segment/cockpit/gcs">
-      <arg flag="-layout" constant="bottom_settings.xml"/>
-    </program>
-    <program name="Plot Meteo Profile" command="sw/logalizer/plotprofile"/>
   </section>
 
   <section name="sessions">
-    <session name="Bluegiga">
-      <program name="BluegigaUsbDongle">
-        <arg flag="/dev/ttyACM2" constant="all"/>
-        <arg flag="4242" constant="4252"/>
-      </program>
-      <program name="Data Link">
-        <arg flag="-udp"/>
-        <arg flag="-udp_port" constant="4242"/>
-        <arg flag="-udp_uplink_port" constant="4252"/>
-      </program>
-      <program name="Server"/>
-      <program name="Messages"/>
-      <program name="GCS">
-        <arg flag="-speech"/>
-      </program>
-      <program name="NatNet3">
-        <arg flag="-ac" constant="1"/>
-        <arg flag="12"/>
-        <arg flag="-sm"/>
-        <arg flag="-f" constant="5"/>
-        <arg flag="-o"/>
-        <arg flag="-zf"/>
-      </program>
-      <program name="Joystick">
-        <arg flag="-d" constant="2"/>
-        <arg flag="-ac" constant="@AIRCRAFT"/>
-        <arg flag="hobbyking.xml"/>
-      </program>
-    </session>
-
-    <session name="Bluegiga">
-      <program name="Data Link">
-        <arg flag="-udp"/>
-        <arg flag="-udp_port" constant="4242"/>
-        <arg flag="-udp_uplink_port" constant="4252"/>
-      </program>
-      <program name="Server"/>
-      <program name="Messages"/>
-      <program name="GCS">
-        <arg flag="-speech"/>
-      </program>
-      <program name="NatNet3">
-        <arg flag="-ac" constant="7"/>
-        <arg flag="114"/>
-        <arg flag="-sm"/>
-        <arg flag="-f" constant="5"/>
-        <arg flag="-o"/>
-        <arg flag="-zf"/>
-      </program>
-      <program name="Joystick">
-        <arg flag="-d" constant="2"/>
-        <arg flag="-ac" constant="@AIRCRAFT"/>
-        <arg flag="hobbyking.xml"/>
-      </program>
-      <program name="BluegigaUsbDongle">
-        <arg flag="/dev/ttyACM2"/>
-        <arg flag="00:07:80:2d:e0:4b"/>
-        <arg flag="4242"/>
-        <arg flag="4252"/>
-      </program>
-    </session>
-
     <session name="EKF Full">
       <program name="Data Link">
         <arg flag="-d" constant="/dev/ttyUSB0"/>
         <arg flag="-s" constant="57600"/>
       </program>
       <program name="Server"/>
-      <program name="GCS">
-        <arg flag="-speech"/>
-        <arg flag="-layout" constant="bottom_settings.xml"/>
-      </program>
+      <program name="PprzGCS"/>
       <program name="Messages"/>
       <program name="Real-time Plotter">
         <arg flag="-g" constant="800x250-0+0"/>
@@ -149,9 +80,7 @@
         <arg flag="-s" constant="57600"/>
       </program>
       <program name="Server"/>
-      <program name="GCS">
-        <arg flag="-speech"/>
-      </program>
+      <program name="PprzGCS"/>
     </session>
 
     <session name="Flight /dev/paparazzi/xbee XBeeAPI @57600">
@@ -161,10 +90,7 @@
         <arg flag="-s" constant="57600"/>
       </program>
       <program name="Server"/>
-      <program name="GCS">
-        <arg flag="-speech"/>
-        <arg flag="-layout" constant="bottom_settings.xml"/>
-      </program>
+      <program name="PprzGCS"/>
     </session>
 
     <session name="Flight ACM0 Transparent @57600">
@@ -173,9 +99,7 @@
         <arg flag="-s" constant="57600"/>
       </program>
       <program name="Server"/>
-      <program name="GCS">
-        <arg flag="-speech"/>
-      </program>
+      <program name="PprzGCS"/>
     </session>
 
     <session name="Flight ACM1 Transparent @57600">
@@ -184,9 +108,7 @@
         <arg flag="-s" constant="57600"/>
       </program>
       <program name="Server"/>
-      <program name="GCS">
-        <arg flag="-speech"/>
-      </program>
+      <program name="PprzGCS"/>
     </session>
 
     <session name="Flight UDP">
@@ -207,9 +129,7 @@
         <arg flag="-udp"/>
       </program>
       <program name="Server"/>
-      <program name="GCS">
-        <arg flag="-speech"/>
-      </program>
+      <program name="PprzGCS"/>
       <program name="Joystick">
         <arg flag="-ac" constant="@AIRCRAFT"/>
         <arg flag="hobbyking.xml"/>
@@ -224,7 +144,7 @@
 
     <session name="Flight UDP/WiFi">
       <program name="Server"/>
-      <program name="GCS"/>
+      <program name="PprzGCS"/>
       <program name="Data Link">
         <arg flag="-udp"/>
       </program>
@@ -241,10 +161,7 @@
         <arg flag="-s" constant="57600"/>
       </program>
       <program name="Server"/>
-      <program name="GCS">
-        <arg flag="-speech"/>
-        <arg flag="-layout" constant="bottom_settings.xml"/>
-      </program>
+      <program name="PprzGCS"/>
       <program name="Messages"/>
     </session>
 
@@ -254,16 +171,13 @@
         <arg flag="-s" constant="57600"/>
       </program>
       <program name="Server"/>
-      <program name="GCS">
-        <arg flag="-speech"/>
-      </program>
+      <program name="PprzGCS"/>
     </session>
 
     <session name="Hydrogen">
       <program name="Attitude Visualizer"/>
       <program name="HydrogenStatus"/>
       <program name="NederdroneStatus"/>
-      <program name="ATC"/>
     </session>
 
     <session name="Joystick Hobbyking">
@@ -282,15 +196,16 @@
 
     <session name="Messages and Settings">
       <program name="Messages"/>
-      <program name="Settings">
-        <arg flag="-ac" constant="@AIRCRAFT"/>
-      </program>
     </session>
 
     <session name="PythonTools">
       <program name="IridiumDialer"/>
-      <program name="PayloadForward"/>
-      <program name="SVInfo"/>
+      <program name="Ivy2Udp">
+        <arg flag="-payload_only"/>
+        <arg flag="-id" constant="@AC_ID"/>
+        <arg flag="-h" constant="127.0.0.1"/>
+        <arg flag="-p" constant="32000"/>
+      </program>
       <program name="IridiumDialer"/>
     </session>
 
@@ -368,7 +283,7 @@
         <arg flag="-t" constant="BARO"/>
         <arg flag="-u" constant="0.05"/>
         <arg flag="-c" constant="101325.0"/>
-        <arg flag="-c" constant="*:telemetry:BARO_RAW:abs"/>
+        <arg flag="-c" constant="*:telemetry:BARO_RAW:pressure"/>
       </program>
     </session>
 
@@ -413,15 +328,7 @@
       <program name="Server">
         <arg flag="-n"/>
       </program>
-      <program name="GCS">
-        <arg flag="-speech"/>
-        <arg flag="-maximize"/>
-        <arg flag="-center_ac"/>
-        <arg flag="-mercator"/>
-        <arg flag="-maps_no_http"/>
-        <arg flag="-track_size" constant="200"/>
-        <arg flag="-zoom" constant="40."/>
-      </program>
+      <program name="PprzGCS"/>
       <program name="Gazebo"/>
     </session>
 
@@ -436,15 +343,7 @@
       <program name="Server">
         <arg flag="-n"/>
       </program>
-      <program name="GCS">
-        <arg flag="-speech"/>
-        <arg flag="-maximize"/>
-        <arg flag="-center_ac"/>
-        <arg flag="-mercator"/>
-        <arg flag="-maps_no_http"/>
-        <arg flag="-track_size" constant="200"/>
-        <arg flag="-zoom" constant="40."/>
-      </program>
+      <program name="PprzGCS"/>
 
       <program name="Joystick">
         <arg flag="-ac" constant="@AIRCRAFT"/>
@@ -453,29 +352,6 @@
       </program>
       <program name="Gazebo"/>
     </session>
-
-    <session name="helidd">
-      <program name="BluegigaUsbDongle">
-        <arg flag="/dev/ttyACM0" constant="00:07:80:2d:d6:d9"/>
-        <arg flag="4242" constant="4252"/>
-      </program>
-      <program name="Data Link">
-        <arg flag="-udp"/>
-        <arg flag="-udp_port" constant="4242"/>
-        <arg flag="-udp_uplink_port" constant="4252"/>
-      </program>
-      <program name="Server"/>
-      <program name="Messages"/>
-      <program name="GCS">
-        <arg flag="-speech"/>
-      </program>
-      <program name="Joystick">
-        <arg flag="-d" constant="2"/>
-        <arg flag="-ac" constant="GeniusDD"/>
-        <arg flag="hobbyking.xml"/>
-      </program>
-    </session>
-
     <session name="Ship">
       <program name="Data Link">
         <arg flag="-udp"/>
@@ -486,10 +362,6 @@
 	<arg flag="-e udp://192.168.0.11:5242:192.168.0.10:5243"/>
 	<arg flag="-e udp://0.0.0.0:4243:192.168.43.255:4242"/>
       </program>
-      <program name="Settings (Python)">
-        <arg constant="@AC_ID" flag="--ac_id" />
-      </program>
-      <program name="AeronauticalInfo"/>
       <program name="RotWingStatus"/>
     </session>
 

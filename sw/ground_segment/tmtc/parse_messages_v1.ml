@@ -29,6 +29,7 @@ open Latlong
 module LL = Latlong
 module U = Unix
 module Dl_Pprz = PprzLink.Messages (struct let name = "datalink" end)
+module Gd_Pprz = PprzLink.Messages (struct let name = "ground" end)
 
 
 (* FIXME: bound the loop *)
@@ -39,6 +40,18 @@ let rec norm_course =
     else if c >= _2pi then norm_course (c -. _2pi)
     else c
 
+
+let colormap = fun x ->
+  match x with
+  | 0 -> "black"
+  | 1 -> "red"
+  | 2 -> "green"
+  | 3 -> "yellow"
+  | 4 -> "blue"
+  | 5 -> "magenta"
+  | 6 -> "cyan"
+  | 7 -> "white"
+  | _ -> failwith (sprintf "Receive.log_and_parse: index too high for colormap, got '%d' when values are integers between 0 and 7" (x))
 
 let fvalue = fun x ->
   match x with
@@ -336,7 +349,6 @@ let log_and_parse = fun ac_name (a:Aircraft_server.aircraft) msg values ->
       a.gaz_mode <- check_index (ivalue "ap_gaz") gaz_modes "AP_GAZ";
       a.lateral_mode <- check_index (ivalue "ap_lateral") lat_modes "AP_LAT";
       a.horizontal_mode <- check_index (ivalue "ap_horizontal") horiz_modes "AP_HORIZ";
-      a.inflight_calib.if_mode <- check_index (ivalue "if_calib_mode") if_modes "IF_MODE";
       let mcu1_status = ivalue "mcu1_status" in
       (** c.f. link_autopilot.h *)
       if a.fbw.pprz_mode_msgs_since_last_fbw_status_msg < 10 then
@@ -383,10 +395,6 @@ let log_and_parse = fun ac_name (a:Aircraft_server.aircraft) msg values ->
       a.datalink_status.uplink_msgs <- ivalue "uplink_nb_msgs";
       a.datalink_status.downlink_rate <- ivalue "downlink_rate";
       a.datalink_status.downlink_msgs <- ivalue "downlink_nb_msgs"
-    | "CAM" ->
-      a.cam.pan <- (Deg>>Rad) (fvalue  "pan");
-      a.cam.tilt <- (Deg>>Rad) (fvalue  "tilt");
-      a.cam.target <- (fvalue  "target_x", fvalue  "target_y")
     | "SVINFO" ->
       let i = ivalue "chn" in
       assert(i < Array.length a.svinfo);
@@ -417,9 +425,6 @@ let log_and_parse = fun ac_name (a:Aircraft_server.aircraft) msg values ->
               if !Kml.enabled then Kml.update_horiz_mode a
           | _ -> ()
       end
-    | "SETTINGS" ->
-      a.inflight_calib.if_val1 <- fvalue "slider_1_val";
-      a.inflight_calib.if_val2 <- fvalue "slider_2_val";
     | "SURVEY" ->
       begin
         a.time_since_last_survey_msg <- 0.;
@@ -518,4 +523,14 @@ let log_and_parse = fun ac_name (a:Aircraft_server.aircraft) msg values ->
         "resolve", PprzLink.Int (ivalue "resolve")
       ] in
       Dl_Pprz.message_send "ground_dl" "TCAS_RESOLVE" vs
+    | "DRAW" ->
+      let color = ivalue "color" in
+      let opacity = (color land 0b11000000) lsr 6
+      and line_code = (color land 0b00111000) lsr 3
+      and fill_code = (color land 0b00000111) in
+      let line_str = colormap line_code
+      and fill_str = colormap fill_code in
+      let filter_color_field = fun x -> not(String.equal "color" (fst x)) in
+      Gd_Pprz.message_send "ground" "SHAPE" 
+        (("linecolor",PprzLink.String line_str)::("fillcolor",PprzLink.String fill_str)::("opacity",PprzLink.Int opacity)::(List.filter filter_color_field values))
     | _ -> ()

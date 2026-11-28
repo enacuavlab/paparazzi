@@ -28,9 +28,15 @@
 #ifndef ABI_SENDER_IDS_H
 #define ABI_SENDER_IDS_H
 
-/** default onboard baro */
-#ifndef BARO_BOARD_SENDER_ID
-#define BARO_BOARD_SENDER_ID 1
+/** air_data: the calibrated and selected sensor on BARO_ABS, BARO_DIFF, AIRSPEED and TEMPERATURE.
+ * The sensor drivers send BARO_ABS_RAW, BARO_DIFF_RAW, AIRSPEED_RAW and TEMPERATURE_RAW with their own ids
+ * (below), which air_data also uses when it sends every sensor (AIR_DATA_SEND_ALL_SENSORS).
+ * air_data shares these ids between the sensor kinds (the temperature of a baro or a differential pressure sensor,
+ * the airspeed from a differential pressure or an airspeed sensor), so the baro, differential pressure and
+ * airspeed ids must be unique together: airspeed 1-9, baro 10-39, differential pressure 40-59.
+ */
+#ifndef AIR_DATA_SENDER_ID
+#define AIR_DATA_SENDER_ID 254
 #endif
 
 /*
@@ -76,6 +82,14 @@
 #define BARO_BMP3_SENDER_ID 20
 #endif
 
+#ifndef BARO_DPS310_SENDER_ID
+#define BARO_DPS310_SENDER_ID 21
+#endif
+
+#ifndef BARO_SPA_SENDER_ID
+#define BARO_SPA_SENDER_ID 22
+#endif
+
 #ifndef METEO_STICK_SENDER_ID
 #define METEO_STICK_SENDER_ID 30
 #endif
@@ -119,6 +133,38 @@
 #define AIRSPEED_WE_QUAD_ID 5
 #endif
 
+#ifndef AIRSPEED_AMSYS_ID
+#define AIRSPEED_AMSYS_ID 7
+#endif
+
+/*
+ * IDs of wind sources (WIND_RAW)
+ */
+#ifndef WIND_EKF2_ID
+#define WIND_EKF2_ID 1
+#endif
+
+#ifndef WIND_MEKF_ID
+#define WIND_MEKF_ID 2
+#endif
+
+#ifndef WIND_ESTIMATOR_ID
+#define WIND_ESTIMATOR_ID 3
+#endif
+
+#ifndef WIND_WE_QUAD_ID
+#define WIND_WE_QUAD_ID 4
+#endif
+
+/*
+ * ID of the WIND_INFO datalink message (ground wind estimator or wind sensor):
+ * a wind source (WIND_RAW), an airspeed estimate (AIRSPEED_RAW) and the ground temperature (TEMPERATURE_RAW)
+ */
+#ifndef WIND_INFO_SENDER_ID
+#define WIND_INFO_SENDER_ID 60
+#endif
+
+
 /*
  * IDs of Incidence angles (message 25)
  */
@@ -143,10 +189,6 @@
  */
 #ifndef AGL_SONAR_ADC_ID
 #define AGL_SONAR_ADC_ID 1
-#endif
-
-#ifndef AGL_SONAR_ARDRONE2_ID
-#define AGL_SONAR_ARDRONE2_ID 2
 #endif
 
 #ifndef AGL_SONAR_NPS_ID
@@ -284,10 +326,6 @@
 #define GPS_UDP_ID 9
 #endif
 
-#ifndef GPS_ARDRONE2_ID
-#define GPS_ARDRONE2_ID 10
-#endif
-
 #ifndef GPS_SIM_ID
 #define GPS_SIM_ID 11
 #endif
@@ -304,8 +342,8 @@
 #define GPS_IMCU_ID 14
 #endif
 
-#ifndef GPS_DW1000_ID
-#define GPS_DW1000_ID 15
+#ifndef GPS_UWB_ID
+#define GPS_UWB_ID 15
 #endif
 
 #ifndef GPS_UBX2_ID
@@ -494,13 +532,6 @@
 #endif
 
 /*
- * IDs of RSSI measurements (message 13)
- */
-#ifndef RSSI_BLUEGIGA_ID
-#define RSSI_BLUEGIGA_ID 1
-#endif
-
-/*
  * IDs of ACT_FEEDBACK sensors (message 15)
  */
 #ifndef ACT_FEEDBACK_BOARD_ID
@@ -523,6 +554,10 @@
 #define ACT_FEEDBACK_FAULHABER_ID 5
 #endif
 
+#ifndef ACT_FEEDBACK_ESC32_ID
+#define ACT_FEEDBACK_ESC32_ID 6
+#endif
+
 /*
  * IDs of THRUST increment calculation (message 16)
  */
@@ -535,12 +570,20 @@
 #endif
 
 /*
- * UWB communication (message 19)
+ * UWB communication and ranging (messages 19, 43, 44)
 */
 #ifndef UWB_COMM_ID
 #define UWB_COMM_ID 1
 #endif
 
+#ifndef UWB_DW1000_ARDUINO_ID
+#define UWB_DW1000_ARDUINO_ID 2
+#endif
+
+
+#ifndef UWB_PDEC_ID
+#define UWB_PDEC_ID 3
+#endif
 /*
  * IDs of Obstacle detection systems
  */

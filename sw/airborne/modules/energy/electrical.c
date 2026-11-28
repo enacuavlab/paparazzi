@@ -53,8 +53,8 @@
 #define BAT_CHECKER_DELAY 5
 #endif
 
-#ifndef MIN_BAT_LEVEL
-#define MIN_BAT_LEVEL 3
+#ifndef MIN_MEASURABLE_BAT_LEVEL
+#define MIN_MEASURABLE_BAT_LEVEL 3
 #endif
 
 #ifndef TAKEOFF_BAT_LEVEL
@@ -64,7 +64,7 @@ PRINT_CONFIG_VAR(TAKEOFF_BAT_LEVEL)
 
 PRINT_CONFIG_VAR(LOW_BAT_LEVEL)
 PRINT_CONFIG_VAR(CRITIC_BAT_LEVEL)
-PRINT_CONFIG_VAR(MIN_BAT_LEVEL)
+PRINT_CONFIG_VAR(MIN_MEASURABLE_BAT_LEVEL)
 
 #ifndef VoltageOfAdc
 #define VoltageOfAdc(adc) DefaultVoltageOfAdc(adc)
@@ -170,22 +170,20 @@ void electrical_periodic(void)
   static bool vsupply_check_started = false;
 
 #if defined(ADC_CHANNEL_VSUPPLY) && !defined(SITL) && !USE_BATTERY_MONITOR
-  electrical.vsupply = VoltageOfAdc((electrical_priv.vsupply_adc_buf.sum /
-                                          electrical_priv.vsupply_adc_buf.av_nb_sample));
+  electrical.vsupply = VoltageOfAdc((adc_buf_get(&electrical_priv.vsupply_adc_buf)));
 #endif
 
 #if defined(ADC_CHANNEL_VBOARD) && !defined(SITL)
-  electrical.vboard = VBoardOfAdc((electrical_priv.vboard_adc_buf.sum /
-                                         electrical_priv.vboard_adc_buf.av_nb_sample));
+  electrical.vboard = VBoardOfAdc((adc_buf_get(&electrical_priv.vboard_adc_buf)));
 #endif
 
 #ifdef ADC_CHANNEL_CURRENT
 #ifndef SITL
-  int32_t current_adc = electrical_priv.current_adc_buf.sum / electrical_priv.current_adc_buf.av_nb_sample;
+  int32_t current_adc = adc_buf_get(&electrical_priv.current_adc_buf);
   electrical.current = MilliAmpereOfAdc(current_adc) / 1000.f;
 
 #ifdef ADC_CHANNEL_CURRENT2
-  current_adc = electrical_priv.current2_adc_buf.sum / electrical_priv.current2_adc_buf.av_nb_sample;
+  current_adc = adc_buf_get(&electrical_priv.current2_adc_buf);
   electrical.current += MilliAmpereOfAdc2(current_adc) / 1000.f;
 #endif
 #endif
@@ -234,7 +232,7 @@ void electrical_periodic(void)
   electrical.energy += consumed_since_last * electrical.vsupply;
 
   /*if valid voltage is seen then start checking. Set min level to 0 to always start*/
-  if (electrical.vsupply >= MIN_BAT_LEVEL) {
+  if (electrical.vsupply >= MIN_MEASURABLE_BAT_LEVEL) {
     vsupply_check_started = true;
   }
 

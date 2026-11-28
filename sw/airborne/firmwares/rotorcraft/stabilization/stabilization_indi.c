@@ -167,7 +167,6 @@ float *Bwls[INDI_OUTPUTS];
 
 
 static void lms_estimation(void);
-static void get_actuator_state(void);
 static void calc_g1_element(float dx_error, int8_t i, int8_t j, float mu_extra);
 static void calc_g2_element(float dx_error, int8_t j, float mu_extra);
 #if STABILIZATION_INDI_ALLOCATION_PSEUDO_INVERSE
@@ -339,13 +338,34 @@ static void send_wls_u_stab(struct transport_tx *trans, struct link_device *dev)
 }
 #endif
 static void send_eff_mat_g_indi(struct transport_tx *trans, struct link_device *dev)
-{
+{ 
   pprz_msg_send_EFF_MAT_STAB(trans, dev, AC_ID,
                       INDI_NUM_ACT, g1g2[0],
                       INDI_NUM_ACT, g1g2[1],
                       INDI_NUM_ACT, g1g2[2],
-                      INDI_NUM_ACT, g1g2[3],
                       INDI_NUM_ACT, g2_est);
+
+
+#if INDI_OUTPUTS <= 5
+  float zero = 0;
+#endif
+#if INDI_OUTPUTS > 3
+  pprz_msg_send_EFF_MAT_STAB_THRUST(trans, dev, AC_ID,
+#if INDI_OUTPUTS == 4
+                      1, &zero,
+                      1, &zero,
+                      INDI_NUM_ACT, g1g2[3]
+#elif INDI_OUTPUTS == 5
+                      INDI_NUM_ACT, g1g2[4],
+                      1, &zero,
+                      INDI_NUM_ACT, g1g2[3]
+#elif INDI_OUTPUTS == 6
+                      INDI_NUM_ACT, g1g2[3],
+                      INDI_NUM_ACT, g1g2[4],
+                      INDI_NUM_ACT, g1g2[5]
+#endif
+  );
+#endif
 }
 
 static void send_ahrs_ref_quat(struct transport_tx *trans, struct link_device *dev)
@@ -368,7 +388,7 @@ static void send_att_full_indi(struct transport_tx *trans, struct link_device *d
   struct FloatRates *body_rates = stateGetBodyRates_f();
   struct FloatEulers att, att_sp;
 #if GUIDANCE_INDI_HYBRID
-  float_eulers_of_quat_zxy(&att, stateGetNedToBodyQuat_f());
+  att = *stateGetNedToBodyEulersZxy_f();
   struct FloatQuat stab_att_sp_quat_f;
   QUAT_FLOAT_OF_BFP(stab_att_sp_quat_f, stab_att_sp_quat);
   float_eulers_of_quat_zxy(&att_sp, &stab_att_sp_quat_f);
@@ -581,7 +601,7 @@ void stabilization_indi_rate_run(bool in_flight, struct StabilizationSetpoint *s
 {
 
   // Propagate actuator filters
-  get_actuator_state();
+  stabilization_indi_get_actuator_state();
   float actuator_state_filt_vect_prev[INDI_NUM_ACT];
   for (int i = 0; i < INDI_NUM_ACT; i++) {
     update_butterworth_2_low_pass(&actuator_lowpass_filters[i], actuator_state[i]);
@@ -650,32 +670,33 @@ void stabilization_indi_rate_run(bool in_flight, struct StabilizationSetpoint *s
   struct FloatRates rates_sp = stab_sp_to_rates_f(sp);
   angular_accel_ref = stabilization_indi_rate_controller(rates_filt, rates_sp);
 
+  // Compute estimated thrust
+  FLOAT_VECT3_ZERO(stab_thrust_filt);
+  for (i = 0; i < INDI_NUM_ACT; i++) {
+#if INDI_OUTPUTS == 4
+    stab_thrust_filt.z += Bwls[3][i] * actuator_lowpass_filters[i].o[0] * (int32_t) act_thrust_mat[2][i];
+#endif
+#if INDI_OUTPUTS == 5 // FIXME change order of Z and X, or better detect that automatically ?
+    stab_thrust_filt.x += Bwls[4][i] * actuator_lowpass_filters[i].o[0] * (int32_t) act_thrust_mat[0][i];
+    stab_thrust_filt.z += Bwls[3][i] * actuator_lowpass_filters[i].o[0] * (int32_t) act_thrust_mat[2][i];
+#endif
+#if INDI_OUTPUTS == 6
+    stab_thrust_filt.x += Bwls[3][i] * actuator_lowpass_filters[i].o[0] * (int32_t) act_thrust_mat[0][i];
+    stab_thrust_filt.y += Bwls[4][i] * actuator_lowpass_filters[i].o[0] * (int32_t) act_thrust_mat[1][i];
+    stab_thrust_filt.z += Bwls[5][i] * actuator_lowpass_filters[i].o[0] * (int32_t) act_thrust_mat[2][i];
+#endif
+  }
+
   // compute virtual thrust
   struct FloatVect3 v_thrust = { 0.f, 0.f, 0.f };
   if (thrust->type == THRUST_INCR_SP) {
     v_thrust.x = th_sp_to_incr_f(thrust, 0, THRUST_AXIS_X);
     v_thrust.y = th_sp_to_incr_f(thrust, 0, THRUST_AXIS_Y);
     v_thrust.z = th_sp_to_incr_f(thrust, 0, THRUST_AXIS_Z);
-
-    // Compute estimated thrust
-    FLOAT_VECT3_ZERO(stab_thrust_filt);
-    for (i = 0; i < INDI_NUM_ACT; i++) {
-#if INDI_OUTPUTS == 4
-      stab_thrust_filt.z += Bwls[3][i] * actuator_lowpass_filters[i].o[0] * (int32_t) act_thrust_mat[2][i];
-#endif
-#if INDI_OUTPUTS == 5 // FIXME change order of Z and X, or better detect that automatically ?
-      stab_thrust_filt.x += Bwls[4][i] * actuator_lowpass_filters[i].o[0] * (int32_t) act_thrust_mat[0][i];
-      stab_thrust_filt.z += Bwls[3][i] * actuator_lowpass_filters[i].o[0] * (int32_t) act_thrust_mat[2][i];
-#endif
-#if INDI_OUTPUTS == 6
-      stab_thrust_filt.x += Bwls[3][i] * actuator_lowpass_filters[i].o[0] * (int32_t) act_thrust_mat[0][i];
-      stab_thrust_filt.y += Bwls[4][i] * actuator_lowpass_filters[i].o[0] * (int32_t) act_thrust_mat[1][i];
-      stab_thrust_filt.z += Bwls[5][i] * actuator_lowpass_filters[i].o[0] * (int32_t) act_thrust_mat[2][i];
-#endif
-    }
     // Add the current estimated thrust to the increment
     VECT3_ADD(v_thrust, stab_thrust_filt);
-  } else {
+  }
+  else {
     // build incremental thrust
     struct FloatVect3 th_cmd;
     th_cmd.x = (float)th_sp_to_thrust_i(thrust, 0, THRUST_AXIS_X);
@@ -686,6 +707,9 @@ void stabilization_indi_rate_run(bool in_flight, struct StabilizationSetpoint *s
     cmd[COMMAND_THRUST_X] = radio_control.values[RADIO_CONTROL_THRUST_X];
     th_cmd.x = (float)cmd[COMMAND_THRUST_X];
 #endif
+    // compute v_thrust based on the efficiency matrix
+    // this will work if internal forces are not equilibrated
+    // which is usually the case for Z thrust
     for (i = 0; i < INDI_NUM_ACT; i++) {
 #if INDI_OUTPUTS == 4
       v_thrust.z += th_cmd.z * Bwls[3][i] * (int32_t) act_thrust_mat[2][i];
@@ -700,8 +724,17 @@ void stabilization_indi_rate_run(bool in_flight, struct StabilizationSetpoint *s
       v_thrust.z += th_cmd.z * Bwls[5][i] * (int32_t) act_thrust_mat[2][i];
 #endif
     }
-    // store estimated thrust
-    stab_thrust_filt = v_thrust;
+    // overwritte v_thrust if needed
+    // this can be the case for multirotor with fixed tilted motors
+#ifdef STABILIZATION_INDI_V_THRUST_X
+    v_thrust.x = th_cmd.x * STABILIZATION_INDI_V_THRUST_X / MAX_PPRZ;
+#endif
+#ifdef STABILIZATION_INDI_V_THRUST_Y
+    v_thrust.y = th_cmd.y * STABILIZATION_INDI_V_THRUST_Y / MAX_PPRZ;
+#endif
+#ifdef STABILIZATION_INDI_V_THRUST_Z
+    v_thrust.z = th_cmd.z * STABILIZATION_INDI_V_THRUST_Z / MAX_PPRZ;
+#endif
   }
 
   // This term compensates for the spinup torque in the yaw axis
@@ -771,18 +804,10 @@ void stabilization_indi_rate_run(bool in_flight, struct StabilizationSetpoint *s
         indi_u[i] = -MAX_PPRZ;
       }
     }
-
-    // commit actuator command
-    actuators_pprz[i] = (int16_t) indi_u[i];
-#ifdef STABILIZATION_INDI_COMMANDS
-    // copy to actuators to specified commands
-    cmd[act_to_commands[i]] = actuators_pprz[i];
-#endif
-
-    // update thrust command such that the current is correctly estimated
-    cmd[COMMAND_THRUST] += actuator_state[i] * (int32_t) act_thrust_mat[2][i];
   }
-  cmd[COMMAND_THRUST] /= num_thrusters;
+
+  /*Commit the actuator command*/
+  stabilization_indi_commit_actuator_cmd(cmd);
 }
 
 /**
@@ -894,7 +919,7 @@ void WEAK stabilization_indi_set_wls_settings(void)
  * If this is not available it will use a first order filter to approximate the actuator state.
  * It is also possible to model rate limits (unit: PPRZ/loop cycle)
  */
-void get_actuator_state(void)
+void WEAK stabilization_indi_get_actuator_state(void)
 {
 #if STABILIZATION_INDI_RPM_FEEDBACK
   float_vect_copy(actuator_state, act_obs, INDI_NUM_ACT);
@@ -929,7 +954,7 @@ void get_actuator_state(void)
 void set_rotorcraft_commands(pprz_t *cmd_out, int32_t *cmd_in, bool in_flight __attribute__((unused)), bool motors_on)
 {
   for (int i = 0; i < INDI_NUM_ACT; i++) {
-    bool is_motor = act_thrust_mat[0][i] || act_thrust_mat[1][i] || act_thrust_mat[2][i];
+    bool is_motor = (act_thrust_mat[0][i] || act_thrust_mat[1][i] || act_thrust_mat[2][i]) && !act_is_servo[i];
     if (is_motor && !motors_on) {
       cmd_out[act_to_commands[i]] = MIN_PPRZ;
     } else {
@@ -1203,3 +1228,50 @@ static void bound_g_mat(void)
   }
 }
 
+void WEAK stabilization_indi_commit_actuator_cmd(int32_t *cmd) {
+  for (uint8_t i = 0; i < INDI_NUM_ACT; i++) {
+    actuators_pprz[i] = (int16_t) indi_u[i];
+
+#ifdef STABILIZATION_INDI_COMMANDS
+    // copy to actuators to specified commands
+    cmd[act_to_commands[i]] = actuators_pprz[i];
+#endif
+  }
+  
+  //update thrust command such that the current is correctly estimated
+  cmd[COMMAND_THRUST] = 0;
+  for (uint8_t i = 0; i < INDI_NUM_ACT; i++) {
+    cmd[COMMAND_THRUST] += actuator_state[i] * (int32_t) act_thrust_mat[2][i];
+  }
+  cmd[COMMAND_THRUST] /= num_thrusters;
+}
+
+
+float* stabilization_indi_get_act_state(void) {
+  return actuator_state;
+}
+
+float* stabilization_indi_get_act_dyn(void) {
+  return act_dyn_discrete;
+}
+
+float* stabilization_indi_get_indi_u(void) {
+  return indi_u;
+}
+
+bool* stabilization_indi_get_act_is_thruster_z(void) {
+  return act_thrust_mat[2];
+}
+
+int32_t stabilization_indi_get_num_thrusters(void) {
+  return num_thrusters;
+}
+
+
+uint8_t* stabilization_indi_get_act_to_commands(void) {
+#ifdef STABILIZATION_INDI_COMMANDS
+  return act_to_commands;  
+#else
+  return NULL;
+#endif
+}

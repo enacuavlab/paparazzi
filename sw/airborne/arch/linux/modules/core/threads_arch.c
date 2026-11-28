@@ -14,9 +14,29 @@
 #include "modules/core/threads_arch.h"
 #include "stdbool.h"
 #include <semaphore.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
 
+
+static pthread_t main_thread;
+static bool main_thread_set = false;
+
+void pprz_thread_init_main(void) {
+  main_thread = pthread_self();
+  main_thread_set = true;
+}
+
+bool pprz_thread_is_main(void) {
+  return !main_thread_set || pthread_equal(pthread_self(), main_thread);
+}
+
+void pprz_thread_assert_main(const char *what, unsigned int id) {
+  if (!pprz_thread_is_main()) {
+    fprintf(stderr, "%s %u sent outside the main thread\n", what, id);
+    abort();
+  }
+}
 
 int pprz_mtx_init(pprz_mutex_t* mtx) {
   return pthread_mutex_init(&mtx->mtx, NULL);
@@ -52,6 +72,11 @@ int pprz_bsem_wait_timeout(pprz_bsem_t* bsem, float timeout) {
   long timeout_nsecs = (timeout - timeout_secs) * 1e9;
   ts.tv_sec += timeout_secs;
   ts.tv_nsec += timeout_nsecs;
+  // tv_nsec must stay below 1 s, else sem_timedwait fails at once with EINVAL
+  if (ts.tv_nsec >= 1000000000L) {
+    ts.tv_sec += 1;
+    ts.tv_nsec -= 1000000000L;
+  }
   return sem_timedwait(&bsem->sem, &ts);
 }
 

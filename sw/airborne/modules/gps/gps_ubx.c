@@ -41,6 +41,8 @@
 #define RTCM3_MSG_1097 0xC5
 #endif
 
+#include <math.h>
+
 #if PRINT_DEBUG_GPS_UBX
 #include <stdio.h>
 #define DEBUG_PRINT(...) printf(__VA_ARGS__)
@@ -64,6 +66,23 @@
 
 #define RXM_RTCM_VERSION        0x02
 #define NAV_RELPOSNED_VERSION   0x01
+#define NAV_DAHEADING_VERSION   0x02
+#define NAV_DAHEADING_REF_ID    0xFFFF  ///< RELPOS reference id used for the dual-antenna heading
+
+/** Distance between the two antennas of a heading receiver [m] (dual-antenna or moving base), 0 to not check it */
+#ifndef GPS_UBX_HEADING_BASELINE
+#define GPS_UBX_HEADING_BASELINE 0.
+#endif
+
+/** Largest difference between the measured and the configured antenna distance [m] */
+#ifndef GPS_UBX_HEADING_BASELINE_TOL
+#define GPS_UBX_HEADING_BASELINE_TOL 0.4
+#endif
+
+/** Longest antenna distance for which a heading is used when GPS_UBX_HEADING_BASELINE is not set [m] (as PX4) */
+#ifndef GPS_UBX_HEADING_BASELINE_MAX
+#define GPS_UBX_HEADING_BASELINE_MAX 10.
+#endif
 /* last error type */
 #define GPS_UBX_ERR_NONE         0
 #define GPS_UBX_ERR_OVERRUN      1
@@ -75,7 +94,7 @@
 #define UTM_HEM_NORTH 0
 #define UTM_HEM_SOUTH 1
 
-struct GpsUbx gps_ubx[GPS_UBX_NB];
+struct GpsUbx gps_ubx[GPS_UBX_NB] = {0};
 uint8_t gps_ubx_reset = 0;
 void gps_ubx_parse(struct GpsUbx *gubx, uint8_t c);
 void gps_ubx_msg(struct GpsUbx *gubx);
@@ -388,9 +407,25 @@ static void gps_ubx_parse_nav_sat(struct GpsUbx *gubx)
     return;
   }
 
+  // Satellite systems used in the solution, over all satellites (also above GPS_NB_CHANNELS)
+  const uint16_t nb_sats = Min(UBX_NAV_SAT_numSvs(gubx->msg_buf), (gubx->len - 8) / 12);
+  uint8_t gnss = 0;
+  for (uint16_t i = 0; i < nb_sats; i++) {
+    if ((UBX_NAV_SAT_flags(gubx->msg_buf, i) >> 3) & 0x1) {
+      switch (UBX_NAV_SAT_gnssId(gubx->msg_buf, i)) {
+        case 0: gnss |= 0x01; break; // GPS
+        case 6: gnss |= 0x02; break; // GLONASS
+        case 3: gnss |= 0x04; break; // BeiDou
+        case 2: gnss |= 0x08; break; // Galileo
+        default: break;              // SBAS, QZSS, NavIC
+      }
+    }
+  }
+  gubx->gnss_in_use = gnss;
+
   // Go through all the different channels
   for (uint8_t i = 0; i < gubx->state.nb_channels; i++) {
-    uint32_t flags = UBX_NAV_SVINFO_flags(gubx->msg_buf, i);
+    uint32_t flags = UBX_NAV_SAT_flags(gubx->msg_buf, i);
     gubx->state.svinfos[i].svid = UBX_NAV_SAT_svId(gubx->msg_buf, i);
     gubx->state.svinfos[i].cno = UBX_NAV_SAT_cno(gubx->msg_buf, i);
     gubx->state.svinfos[i].elev = UBX_NAV_SAT_elev(gubx->msg_buf, i);
@@ -412,16 +447,29 @@ static void gps_ubx_parse_nav_status(struct GpsUbx *gubx)
   gubx->status_flags  = UBX_NAV_STATUS_flags(gubx->msg_buf);
 }
 
+/**
+ * A receiver can report a fixed and valid heading on a wrong carrier phase solution (seen indoors with
+ * the antennas tens of meters apart). The measured antenna distance shows it, while the INS can't tell.
+ */
+static bool gps_ubx_heading_baseline_ok(double distance)
+{
+  if (GPS_UBX_HEADING_BASELINE <= 0.) {
+    return distance < GPS_UBX_HEADING_BASELINE_MAX;
+  }
+  return fabs(distance - GPS_UBX_HEADING_BASELINE) <= GPS_UBX_HEADING_BASELINE_TOL;
+}
+
 static void gps_ubx_parse_nav_relposned(struct GpsUbx *gubx)
 {
 #if USE_GPS_UBX_RTCM
   uint8_t version = UBX_NAV_RELPOSNED_version(gubx->msg_buf);
   if (version <= NAV_RELPOSNED_VERSION) {
-    uint8_t flags       = UBX_NAV_RELPOSNED_flags(gubx->msg_buf);
-    uint8_t carrSoln    = RTCMgetbitu(&flags, 3, 2);
-    uint8_t relPosValid = RTCMgetbitu(&flags, 5, 1);
-    uint8_t diffSoln    = RTCMgetbitu(&flags, 6, 1);
-    uint8_t gnssFixOK   = RTCMgetbitu(&flags, 7, 1);
+    uint32_t flags             = UBX_NAV_RELPOSNED_flags(gubx->msg_buf);
+    uint8_t gnssFixOK          = (flags >> 0) & 0x1;
+    uint8_t diffSoln           = (flags >> 1) & 0x1;
+    uint8_t relPosValid        = (flags >> 2) & 0x1;
+    uint8_t carrSoln           = (flags >> 3) & 0x3;
+    uint8_t relPosHeadingValid = (flags >> 8) & 0x1;
 
     /* Only save the latest valid relative position */
     if (relPosValid) {
@@ -442,13 +490,20 @@ static void gps_ubx_parse_nav_relposned(struct GpsUbx *gubx)
       relpos.pos.x = UBX_NAV_RELPOSNED_relPosN(gubx->msg_buf) * 1e-2 + UBX_NAV_RELPOSNED_relPosHPN(gubx->msg_buf) * 1e-4;
       relpos.pos.y = UBX_NAV_RELPOSNED_relPosE(gubx->msg_buf) * 1e-2 + UBX_NAV_RELPOSNED_relPosHPE(gubx->msg_buf) * 1e-4;
       relpos.pos.z = UBX_NAV_RELPOSNED_relPosD(gubx->msg_buf) * 1e-2 + UBX_NAV_RELPOSNED_relPosHPD(gubx->msg_buf) * 1e-4;
-      relpos.distance = UBX_NAV_RELPOSNED_relPosLength(gubx->msg_buf) * 1e-2;
-      relpos.heading = RadOfDeg(UBX_NAV_RELPOSNED_relPosHeading(gubx->msg_buf) * 1e-5);
+      relpos.distance = UBX_NAV_RELPOSNED_relPosLength(gubx->msg_buf) * 1e-2 + UBX_NAV_RELPOSNED_relPosHPLength(gubx->msg_buf) * 1e-4;
       relpos.pos_acc.x = UBX_NAV_RELPOSNED_accN(gubx->msg_buf) * 1e-4;
       relpos.pos_acc.y = UBX_NAV_RELPOSNED_accE(gubx->msg_buf) * 1e-4;
       relpos.pos_acc.z = UBX_NAV_RELPOSNED_accD(gubx->msg_buf) * 1e-4;
       relpos.distance_acc = UBX_NAV_RELPOSNED_accLength(gubx->msg_buf) * 1e-4;
-      relpos.heading_acc = RadOfDeg(UBX_NAV_RELPOSNED_accHeading(gubx->msg_buf) * 1e-5);
+
+      // The heading is only valid when relPosHeadingValid is set and the antenna distance is right (NAN is ignored by the INS)
+      if (relPosHeadingValid && gps_ubx_heading_baseline_ok(relpos.distance)) {
+        relpos.heading = RadOfDeg(UBX_NAV_RELPOSNED_relPosHeading(gubx->msg_buf) * 1e-5);
+        relpos.heading_acc = RadOfDeg(UBX_NAV_RELPOSNED_accHeading(gubx->msg_buf) * 1e-5);
+      } else {
+        relpos.heading = NAN;
+        relpos.heading_acc = NAN;
+      }
 
       AbiSendMsgRELPOS(gubx->state.comp_id, now_ts, &relpos);
     }
@@ -456,6 +511,48 @@ static void gps_ubx_parse_nav_relposned(struct GpsUbx *gubx)
 #else
   (void)gubx;
 #endif
+}
+
+/* Dual-antenna heading (e.g. ZED-X20D) from antenna 1 to antenna 2, published as RELPOS */
+static void gps_ubx_parse_nav_daheading(struct GpsUbx *gubx)
+{
+  uint8_t version = UBX_NAV_DAHEADING_version(gubx->msg_buf);
+  if (version != NAV_DAHEADING_VERSION) {
+    return;
+  }
+
+  uint32_t flags = UBX_NAV_DAHEADING_flags(gubx->msg_buf);
+  bool relPosValid = (flags >> 2) & 0x1;
+  uint8_t carrSoln = (flags >> 3) & 0x3;
+  // As u-blox advises: the heading only with a fixed carrier phase solution
+  bool relPosHeadingValid = ((flags >> 6) & 0x1) && carrSoln == 2;
+  if (!relPosValid) {
+    return;
+  }
+
+  uint32_t now_ts = get_sys_time_usec();
+  struct RelPosNED relpos = {0};
+  relpos.reference_id = NAV_DAHEADING_REF_ID;
+  relpos.tow = UBX_NAV_DAHEADING_iTOW(gubx->msg_buf);
+  relpos.pos.x = UBX_NAV_DAHEADING_relPosN(gubx->msg_buf) * 1e-3;
+  relpos.pos.y = UBX_NAV_DAHEADING_relPosE(gubx->msg_buf) * 1e-3;
+  relpos.pos.z = UBX_NAV_DAHEADING_relPosD(gubx->msg_buf) * 1e-3;
+  relpos.distance = UBX_NAV_DAHEADING_relPosLength(gubx->msg_buf) * 1e-3;
+  relpos.pos_acc.x = UBX_NAV_DAHEADING_accN(gubx->msg_buf) * 1e-3;
+  relpos.pos_acc.y = UBX_NAV_DAHEADING_accE(gubx->msg_buf) * 1e-3;
+  relpos.pos_acc.z = UBX_NAV_DAHEADING_accD(gubx->msg_buf) * 1e-3;
+  relpos.distance_acc = UBX_NAV_DAHEADING_accLength(gubx->msg_buf) * 1e-3;
+
+  // The heading is only valid when relPosHeadingValid is set and the antenna distance is right (NAN is ignored by the INS)
+  if (relPosHeadingValid && gps_ubx_heading_baseline_ok(relpos.distance)) {
+    relpos.heading = RadOfDeg(UBX_NAV_DAHEADING_relPosHeading(gubx->msg_buf) * 1e-5);
+    relpos.heading_acc = RadOfDeg(UBX_NAV_DAHEADING_accHeading(gubx->msg_buf) * 1e-5);
+  } else {
+    relpos.heading = NAN;
+    relpos.heading_acc = NAN;
+  }
+
+  AbiSendMsgRELPOS(gubx->state.comp_id, now_ts, &relpos);
 }
 
 void gps_ubx_read_message(struct GpsUbx *gubx);
@@ -496,6 +593,9 @@ void gps_ubx_read_message(struct GpsUbx *gubx)
         break;
       case UBX_NAV_RELPOSNED_ID:
         gps_ubx_parse_nav_relposned(gubx);
+        break;
+      case UBX_NAV_DAHEADING_ID:
+        gps_ubx_parse_nav_daheading(gubx);
         break;
       default:
         break;

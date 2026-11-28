@@ -122,18 +122,20 @@ void nps_autopilot_run_step(double time)
   if (nps_sensors_baro_available()) {
     uint32_t now_ts = get_sys_time_usec();
     float pressure = (float) sensors.baro.value;
-    AbiSendMsgBARO_ABS(BARO_SIM_SENDER_ID, now_ts, pressure);
+    AbiSendMsgBARO_ABS_RAW(BARO_SIM_SENDER_ID, now_ts, pressure);
     main_ap_event();
   }
 
   if (nps_sensors_temperature_available()) {
-    AbiSendMsgTEMPERATURE(BARO_SIM_SENDER_ID, (float)sensors.temp.value);
+    uint32_t now_ts = get_sys_time_usec();
+    AbiSendMsgTEMPERATURE_RAW(BARO_SIM_SENDER_ID, now_ts, (float)sensors.temp.value, TEMPERATURE_TYPE_AIR);
     main_ap_event();
   }
 
 #if USE_AIRSPEED
   if (nps_sensors_airspeed_available()) {
-    AbiSendMsgAIRSPEED(AIRSPEED_NPS_ID, (float)sensors.airspeed.value);
+    uint32_t now_ts = get_sys_time_usec();
+    AbiSendMsgAIRSPEED_RAW(AIRSPEED_NPS_ID, now_ts, (float)sensors.airspeed.value);
     main_ap_event();
   }
 #endif
@@ -180,7 +182,7 @@ void nps_autopilot_run_step(double time)
     nps_autopilot.commands[i] = (double)commands[i] / MAX_PPRZ;
     #else
     actuators_pprz[i] = autopilot_get_motors_on() ? actuators_pprz[i] : 0;
-    nps_autopilot.commands[i] = (double)actuators_pprz[i] / MAX_PPRZ;    
+    nps_autopilot.commands[i] = (double)actuators_pprz[i] / MAX_PPRZ;
     #endif
 #else
     nps_autopilot.commands[i] = (double)motor_mixing.commands[i] / MAX_PPRZ;

@@ -29,6 +29,8 @@
 #include "generated/airframe.h"
 #include "state.h"
 #include "modules/core/abi.h"
+#include "mcu_periph/sys_time.h"
+#include "generated/modules.h"
 
 #ifndef USE_AIRSPEED_ADC
 #define USE_AIRSPEED_ADC TRUE
@@ -73,7 +75,7 @@ void airspeed_adc_init(void)
 void airspeed_adc_update(void)
 {
 #ifndef SITL
-  airspeed_adc.val = buf_airspeed.sum / buf_airspeed.av_nb_sample;
+  airspeed_adc.val = adc_buf_get(&buf_airspeed);
   float airspeed_unscaled = Max(airspeed_adc.val - airspeed_adc.offset, 0);
 #ifdef AIRSPEED_ADC_QUADRATIC_SCALE
   airspeed_adc.airspeed = airspeed_adc.scale * sqrtf(airspeed_unscaled);
@@ -86,9 +88,8 @@ void airspeed_adc_update(void)
   airspeed_adc.airspeed = sim_air_speed;
 #endif //SITL
 
-  AbiSendMsgAIRSPEED(AIRSPEED_ADC_ID, airspeed_adc.airspeed);
-
 #if USE_AIRSPEED_ADC
-  stateSetAirspeed_f(MODULE_AIRSPEED_ADC_ID, airspeed_adc.airspeed);
+  // air_data calibrates it and sets the airspeed
+  AbiSendMsgAIRSPEED_RAW(AIRSPEED_ADC_ID, get_sys_time_usec(), airspeed_adc.airspeed);
 #endif
 }

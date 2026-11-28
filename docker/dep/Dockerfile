@@ -1,13 +1,13 @@
-FROM ubuntu:20.04
+FROM ubuntu:24.04
 LABEL maintainer="felix.ruess@gmail.com"
 
 # Add Tini
-ENV TINI_VERSION v0.8.4
+ENV TINI_VERSION=v0.8.4
 ADD https://github.com/krallin/tini/releases/download/${TINI_VERSION}/tini /tini
 RUN chmod +x /tini
 
 # setup environment
-ENV LANG C.UTF-8
+ENV LANG=C.UTF-8
 
 ARG DEBIAN_FRONTEND=noninteractive
 
@@ -31,7 +31,8 @@ RUN apt-get update && apt-get install -y \
     x11-apps \
     gedit \
     gcc-arm-none-eabi \
-    python3-future \
+    curl \
+    lsb-release \
     && rm -rf /var/lib/apt/lists/*
 
 ENTRYPOINT ["/tini", "--"]

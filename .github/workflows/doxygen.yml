@@ -2,9 +2,14 @@ name: Doxygen
 
 on:
   push:
-    branches: [ master, v5.14, v5.16, v5.18, v6.1, v6.2 ]
+    branches: [ master, v6.1, v6.2, v6.3, v6.4, v7.0 ]
 
   workflow_dispatch:
+
+# All branches push to the same site repo: run one at a time
+concurrency:
+  group: doxygen-site
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -56,7 +61,13 @@ jobs:
           git config --local user.name "github-actions[bot]"
           git add -A
           git commit -m "Generated doxygen docs for $BRANCH_NAME."
-          git push https://$USERNAME:$REPO_KEY@github.com/paparazzi/paparazzi.github.com.git
+          # each branch only writes its own folder, so a rebase on newer docs never conflicts
+          for i in 1 2 3; do
+            git pull --rebase https://$USERNAME:$REPO_KEY@github.com/paparazzi/paparazzi.github.com.git master &&
+              git push https://$USERNAME:$REPO_KEY@github.com/paparazzi/paparazzi.github.com.git HEAD:master && exit 0
+            sleep 10
+          done
+          exit 1
         env:
           REPO_KEY: ${{secrets.PUSH_TOKEN}}
           USERNAME: github-actions[bot]

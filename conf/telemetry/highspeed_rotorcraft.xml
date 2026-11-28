@@ -6,7 +6,7 @@
   <process name="Main">
 
     <mode name="default" key_press="d">
-      <message name="AUTOPILOT_VERSION"        period="11.1"/>
+      <message name="AUTOPILOT_VERSION"        period="22.2"/>
       <message name="DL_VALUE"                 period="0.7"/>
       <message name="ROTORCRAFT_STATUS"        period="0.4"/>
       <message name="ROTORCRAFT_FP"            period="0.20"/>
@@ -17,6 +17,7 @@
       <message name="WP_MOVED"                 period="1.3"/>
       <message name="ROTORCRAFT_CAM"           period="1."/>
       <message name="GPS_INT"                  period=".2"/>
+      <message name="UBLOX_INFO"               period="61.3"/>
       <message name="INS"                      period=".2"/>
       <message name="I2C_ERRORS"               period="4.1"/>
       <message name="UART_ERRORS"              period="3.1"/>
@@ -38,13 +39,13 @@
       <message name="INS_EKF2"                 period=".25"/>
       <message name="INS_EKF2_EXT"             period="4.25"/>
       <message name="FBW_STATUS"               period="2.1"/>
-      <message name="WIND_INFO_RET"            period="9.2"/>
       <message name="AHRS_BIAS"                period="7.5"/>
       <message name="HOVER_LOOP"               period="0.3"/>
       <message name="GUIDANCE_H_REF_INT"       period="0.31"/>
       <message name="GUIDANCE_INDI_HYBRID"     period="0.05"/>
       <message name="HYBRID_GUIDANCE"          period="0.4"/>
-      <message name="ESC"                      period="0.5"/>
+      <message name="ESC_TELEMETRY"            period="0.5"/>
+      <message name="SERVO_TELEMETRY"          period="0.5"/>
       <message name="AHRS_REF_QUAT"            period="0.1"/>
       <message name="INS_FLOW_INFO"            period="0.1"/>
       <message name="GPS_RELPOS"               period="0.1"/>
@@ -66,10 +67,12 @@
       <message name="FUELCELL"                 period="1.5"/>
       <message name="POWER_DEVICE"             period="0.12"/>
       <message name="IMU_HEATER"               period="15.1"/>
+      <message name="GROUND_DETECT"            period="0.13"/>
+      <message name="COMMANDS"                 period="0.1"/>
     </mode>
 
     <mode name="sim" key_press="d">
-      <message name="AUTOPILOT_VERSION"        period="11.1"/>
+      <message name="AUTOPILOT_VERSION"        period="22.2"/>
       <message name="DL_VALUE"                 period="0.7"/>
       <message name="ROTORCRAFT_STATUS"        period="0.4"/>
       <message name="ROTORCRAFT_FP"            period="0.20"/>
@@ -101,13 +104,13 @@
       <message name="INS_EKF2"                 period=".25"/>
       <message name="INS_EKF2_EXT"             period="4.25"/>
       <message name="FBW_STATUS"               period="2.1"/>
-      <message name="WIND_INFO_RET"            period="9.2"/>
       <message name="AHRS_BIAS"                period="7.5"/>
       <message name="HOVER_LOOP"               period="0.3"/>
       <message name="GUIDANCE_H_REF_INT"       period="0.31"/>
       <message name="GUIDANCE_INDI_HYBRID"     period="0.4"/>             
       <message name="HYBRID_GUIDANCE"          period="0.4"/>
-      <message name="ESC"                      period="0.5"/>
+      <message name="ESC_TELEMETRY"            period="0.5"/>
+      <message name="SERVO_TELEMETRY"          period="0.5"/>
       <message name="AHRS_REF_QUAT"            period="0.2"/>
       <message name="INS_FLOW_INFO"            period="0.2"/>
       <message name="GPS_RELPOS"               period="0.2"/>
@@ -160,7 +163,6 @@
       <message name="IMU_GYRO_RAW"      period=".05"/>
       <message name="IMU_MAG_RAW"       period=".05"/>
       <message name="BARO_RAW"          period=".1"/>
-      <message name="ARDRONE_NAVDATA"   period=".05"/>
       <message name="AIRSPEED_RAW"      period="0.1"/>
       <message name="ACTUATORS_RAW"     period="0.1"/>
     </mode>
@@ -179,7 +181,6 @@
       <message name="DL_VALUE"           period="0.5"/>
       <message name="ALIVE"              period="2.1"/>
       <message name="FILTER_ALIGNER"     period="2.2"/>
-      <message name="FILTER"             period=".5"/>
       <message name="GEO_MAG"            period="5."/>
       <message name="AHRS_GYRO_BIAS_INT" period="0.08"/>
       <message name="AHRS_QUAT_INT"      period=".25"/>
@@ -273,7 +274,6 @@
     </mode>
 
     <mode name="RTCM3" >
-      <message name="GPS_RXMRTCM"             period="1"/>
       <message name="GPS_INT"                 period=".25"/>
       <message name="GPS_RELPOS"              period="1"/>
     </mode>
@@ -296,7 +296,8 @@
       <message name="INS_EKF2_EXT"             period="4.25"/>
       <message name="GUIDANCE_H_REF_INT"       period="0.9"/>
       <message name="GUIDANCE_INDI_HYBRID"     period="0.1"/>
-      <message name="ESC"                      period="0.1"/>
+      <message name="ESC_TELEMETRY"            period="0.5"/>
+      <message name="SERVO_TELEMETRY"          period="0.5"/>
       <message name="AHRS_REF_QUAT"            period="0.07"/>
       <message name="GPS_RELPOS"               period="0.9"/>
       <message name="APPROACH_MOVING_TARGET"   period="2.1"/>
@@ -318,7 +319,8 @@
       <message name="ALIVE"                    period="2.1"/>
       <message name="DATALINK_REPORT"          period="11.1"/>
       <message name="ENERGY"                   period="3.3"/>
-      <message name="ESC"                      period="0.4"/>
+      <message name="ESC_TELEMETRY"            period="0.5"/>
+      <message name="SERVO_TELEMETRY"          period="0.5"/>
       <message name="GPS_INT"                  period="1.7"/>
       <message name="IMU_HEATER"               period="15.1"/>
       <message name="INS"                      period="1.7"/>
@@ -337,7 +339,7 @@
   <process name="FlightRecorder">
     <mode name="default">
       <message name="ALIVE"                    period="15.1"/>
-      <message name="AUTOPILOT_VERSION"        period="11.1"/>
+      <message name="AUTOPILOT_VERSION"        period="22.2"/>
       <message name="GPS"                      period="11.1"/>
       <message name="DL_VALUE"                 period="2.5"/>
       <message name="ROTORCRAFT_STATUS"        period="1.2"/>
@@ -349,6 +351,7 @@
       <message name="ROTORCRAFT_NAV_STATUS"    period="1.6"/>
       <message name="WP_MOVED"                 period="1.3"/>
       <message name="GPS_INT"                  period=".1"/>
+      <message name="UBLOX_INFO"               period="61.3"/>
       <message name="INS"                      period=".002"/>
       <message name="INS_Z"                    period=".1"/>
       <message name="I2C_ERRORS"               period="4.1"/>
@@ -364,13 +367,13 @@
       <message name="LIDAR"                    period="0.05"/>
       <message name="INS_EKF2"                 period="0.05"/>
       <message name="INS_EKF2_EXT"             period="0.1"/>
-      <message name="WIND_INFO_RET"            period="0.2"/>
       <message name="AHRS_BIAS"                period="0.5"/>
       <message name="AHRS_REF_QUAT"            period="0.01"/>
       <message name="GUIDANCE_H_REF_INT"       period="0.02"/>
       <message name="GUIDANCE_INDI_HYBRID"     period="0.002"/>
       <message name="HYBRID_GUIDANCE"          period="0.02"/>
-      <message name="ESC"                      period="0.02"/>
+      <message name="ESC_TELEMETRY"            period="0.02"/>
+      <message name="SERVO_TELEMETRY"          period="0.02"/>
       <message name="STAB_ATTITUDE"            period="0.002"/>
       <message name="ACTUATORS"                period="0.002"/>
       <message name="GPS_RELPOS"               period="0.05"/>
@@ -387,13 +390,14 @@
       <message name="POWER_DEVICE"             period="0.02"/>
       <message name="FUELCELL"                 period="1.5"/>
       <message name="AIRSPEED_RAW"             period="0.02"/>
+      <message name="GROUND_DETECT"            period="0.023"/>
     </mode>
   </process>
 
   <process name="Mavlink" type="mavlink">
     <mode name="default">
       <message name="HEARTBEAT"           period="0.5"/> <!-- For the camera 10Hz -->
-      <message name="AUTOPILOT_VERSION"   period="11.1"/>
+      <message name="AUTOPILOT_VERSION"   period="22.2"/>
       <message name="SYS_STATUS"          period="1.2"/>
       <message name="SYSTEM_TIME"         period="2.0"/>
       <message name="ATTITUDE"            period="0.1"/> <!-- For the camera 10Hz -->
