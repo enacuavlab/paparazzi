@@ -868,6 +868,17 @@ void guidance_indi_filter_thrust(void)
 }
 #endif
 
+ /**
+  * Get pusher thrust max increment if defined
+  */
+float WEAK guidance_indi_max_pusher_incr(void) {
+#ifdef GUIDANCE_INDI_PUSHER_INDEX
+  return GUIDANCE_INDI_MAX_PUSHER_INCREMENT*g1g2[4][GUIDANCE_INDI_PUSHER_INDEX];
+#else
+  return 0.f;
+#endif
+}
+
 /**
  * @brief Get the derivative of lift w.r.t. pitch.
  *
