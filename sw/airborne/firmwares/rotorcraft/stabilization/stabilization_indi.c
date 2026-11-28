@@ -974,12 +974,12 @@ void set_rotorcraft_commands(pprz_t *cmd_out, int32_t *cmd_in, bool in_flight __
  * Based on the efficiency matrix and the actuator/thrust matrix
  * Axis: X=0, Y=1, Z=2
  */
-float stabilitzation_indi_get_thrust(float cmd, uint8_t axis)
+float stabilization_indi_get_thrust(float cmd, uint8_t axis)
 {
   float thrust = 0.f;
   if (axis > 2) { return thrust; } // out of range
 
-  for (i = 0; i < INDI_NUM_ACT; i++) {
+  for (int i = 0; i < INDI_NUM_ACT; i++) {
 #if INDI_OUTPUTS == 4
     if (axis == 2) {
       thrust += Bwls[3][i] * cmd * (int32_t) act_thrust_mat[2][i];
@@ -996,6 +996,7 @@ float stabilitzation_indi_get_thrust(float cmd, uint8_t axis)
     thrust += Bwls[3+axis][i] * cmd * (int32_t) act_thrust_mat[axis][i];
 #endif
   }
+  return thrust;
 }
 
 /**

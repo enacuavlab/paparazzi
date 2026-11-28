@@ -87,17 +87,15 @@ void guidance_indi_tiltrotor_propagate_filters(void) {
  * @param body_v 3D vector to write the control objective v
  */
 void guidance_indi_calcg_wing(float Gmat[GUIDANCE_INDI_HYBRID_V][GUIDANCE_INDI_HYBRID_U], struct FloatVect3 a_diff, float body_v[GUIDANCE_INDI_HYBRID_V]) {
+  struct FloatEulers eulers_filtered;
+  float_eulers_of_quat_zxy(&eulers_filtered, &quat_filt.quat);
   /* Pre-calculate sines and cosines from filtered angles (in zxy order) */
-  const float phi_f = get_butterworth_2_low_pass(&roll_filt);
-  const float theta_f = get_butterworth_2_low_pass(&pitch_filt);
-  //const float psi_f = get_butterworth_2_low_pass(&yaw_filt); FIXME not a valid filtering !!!
-  const float psi_f = stateGetNedToBodyEulers_f()->psi; // FIXME temporary fix, use unfiltered psi (same for ZYX and ZXY eulers)
-  const float sphi = sinf(phi_f);
-  const float cphi = cosf(phi_f);
-  const float stheta = sinf(theta_f);
-  const float ctheta = cosf(theta_f);
-  const float spsi = sinf(psi_f);
-  const float cpsi = cosf(psi_f);
+  const float sphi = sinf(eulers_filtered.phi);
+  const float cphi = cosf(eulers_filtered.phi);
+  const float stheta = sinf(eulers_filtered.theta);
+  const float ctheta = cosf(eulers_filtered.theta);
+  const float spsi = sinf(eulers_filtered.psi);
+  const float cpsi = cosf(eulers_filtered.psi);
 
   /* Force resultants */
   // FIXME forces are estimated from accelerometers, e.g. specific forces. Should we multiply by the mass or not ?
@@ -105,7 +103,7 @@ void guidance_indi_calcg_wing(float Gmat[GUIDANCE_INDI_HYBRID_V][GUIDANCE_INDI_H
   float fz = GUIDANCE_INDI_MASS * get_butterworth_2_low_pass(&accel_bodyz_filt);
 
   // get the derivative of the lift wrt to theta
-  float dfz = guidance_indi_get_liftd(stateGetAirspeed_f(), theta_f);
+  float dfz = guidance_indi_get_liftd(stateGetAirspeed_f(), eulers_filtered.theta);
 
   // dPhi (Roll)
   Gmat[GIHT_X][GIHT_CMD_ROLL] = 0.f;
