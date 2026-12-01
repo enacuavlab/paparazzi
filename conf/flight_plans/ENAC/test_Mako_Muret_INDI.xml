@@ -75,6 +75,18 @@
       <call fun="nav_takeoff_from_here(-1.)"/>
       <deroute block="Standby"/>
     </block>
+    <block name="Takeoff to oval" strip_button="Takeoff Oval" strip_icon="takeoff.png">
+      <exception cond="GetPosHeight() @GT 10.0" deroute="oval"/>
+      <call_once fun="NavSetWaypointHere(WP_CLIMB)"/>
+      <call_once fun="NavResurrect()"/>
+      <attitude pitch="0" roll="0" throttle="0" until="stage_time @GT 1" vmode="throttle"/>
+      <stay climb="nav.climb_vspeed" vmode="climb" wp="CLIMB"/>
+    </block>
+    <block name="Land from oval" strip_button="Land Oval" strip_icon="land-right.png">
+      <oval p1="p4" p2="p3" radius="nav.radius" alt="Height(20.)" until="GetPosHeight() @LT 21."/>
+      <stay wp="STDBY" height="20." until="(stage_time @GT 10) @AND (stateGetHorizontalSpeedNorm_f() @LT 1.)"/>
+      <deroute block="land here"/>
+    </block>        
     <!--block name="Standby" pre_call="if(!InsideKill(GetPosX(), GetPosY())) NavKillThrottle();" strip_button="Standby" strip_icon="home.png"-->
     <block name="Standby" strip_button="Standby" strip_icon="home.png">
       <stay wp="STDBY"/>
