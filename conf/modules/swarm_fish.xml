@@ -19,7 +19,7 @@
     <dl_settings>
       <dl_settings NAME="Nav Fish">
         <dl_settings NAME="nav">
-          <dl_setting var="swarm_fish_nav.speed" shortname="speed" min="0.5" step=".1" max="10.0" module="modules/nav/swarm_fish"/>
+          <dl_setting var="swarm_fish_nav.speed" shortname="speed" min="0.1" step=".1" max="10.0" module="modules/nav/swarm_fish"/>
           <dl_setting var="swarm_fish_nav.alt" shortname="alt" min="0.5" step=".1" max="20.0" module="modules/nav/swarm_fish"/>
           <dl_setting var="swarm_fish_nav.vz" shortname="vz" min="-2." step=".1" max="2." module="modules/nav/swarm_fish"/>
           <dl_setting var="swarm_fish_nav.course" shortname="course" min="0." step="1." max="360." module="modules/nav/swarm_fish" unit="rad" alt_unit="deg"/>

@@ -1,5 +1,17 @@
 <!DOCTYPE airframe SYSTEM "../../../airframe.dtd">
 
-<!-- No calibration for this aircraft yet: the default Bebop2 IMU values are used -->
 <airframe>
+  <section name="IMU" prefix="IMU_">
+    <define name="ACCEL_CALIB" type="array">
+      <field type="struct">
+        <field name="abi_id" value="1"/>
+        <field name="calibrated" type="struct">
+          <field name="neutral" value="true"/>
+          <field name="scale_f" value="true"/>
+        </field>
+        <field name="neutral" value="58,1,178" type="int[]"/>
+        <field name="scale_f" value="{ 2.4512, 2.4505, 2.4176 }"/>
+      </field>
+    </define>
+  </section>
 </airframe>

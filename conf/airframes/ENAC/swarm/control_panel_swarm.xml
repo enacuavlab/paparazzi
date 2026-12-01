@@ -11,6 +11,27 @@
         <arg flag=""/>
       </program>
     </session>
+    <session name="Flight: Swarm Indoor">
+      <program name="Server"/>
+      <program name="Data Link">
+        <arg flag="-udp"/>
+        <arg flag="-noac_info"/>
+      </program>
+      <program name="PprzGCS"/>
+      <program name="NatNet3">
+        <arg flag="--up_axis" constant="z_up"/>
+        <arg flag="--long_edge" constant="near"/>
+        <arg flag="--x_side" constant="right"/>
+        <arg flag="--ac_nose" constant="far"/>
+        <arg flag="-s" constant="192.168.1.240"/>
+        <arg flag="-ac" constant="211 211"/>
+        <arg flag="-ac" constant="212 212"/>
+        <arg flag="-ac" constant="213 213"/>
+        <arg flag="-ac" constant="214 214"/>
+        <arg flag="-ac" constant="215 215"/>
+        <arg flag="-ac" constant="216 216"/>
+      </program>
+    </session>
     <session name="Flight: UDP">
       <program name="Server"/>
       <program name="Data Link">

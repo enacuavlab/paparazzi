@@ -13,14 +13,15 @@
     <configure name="PERIODIC_FREQUENCY" value="500"/>
 
     <target name="ap" board="bebop2">
-      <configure name="HOST" value="192.168.10.$(AC_ID)"/>
-      <!--configure name="MODEM_HOST" value="192.168.10.255"/-->
+      <configure name="HOST" value="192.168.1.$(AC_ID)"/>
+      <configure name="MODEM_HOST" value="auto"/>
 
       <!-- open extra datalink on /dev/ttyACM0 -->
       <module name="extra_dl">
         <configure name="EXTRA_DL_PORT" value="UART5"/>
         <configure name="EXTRA_DL_BAUD" value="B115200"/>
       </module>
+      <module name="uart"/>
     </target>
 
     <target name="nps" board="pc">
@@ -147,9 +148,10 @@
   </section>
 
   <section name="SWARM_FISH" prefix="SWARM_FISH_">
+    <define name="NB_NEIGHBORS" value="1"/>
     <define name="ARENA_RADIUS" value="3.8"/>
-    <define name="SPEED" value="0.5"/>
-    <define name="MAX_SPEED" value="1.0"/>
+    <define name="SPEED" value="0.3"/>
+    <define name="MAX_SPEED" value="0.5"/>
     <define name="MIN_SPEED" value="0.1"/>
     <define name="ALT" value="3."/>
     <define name="MAX_ALT" value="6."/>

@@ -61,6 +61,9 @@
     <block group="fish" name="Nav Fish" strip_button="Swarm Nav">
       <guided flags="GUIDED_FLAG_XY_VEL|GUIDED_FLAG_YAW_RATE|GUIDED_FLAG_Z_VEL" commands="swarm_fish.speed_sp.y, swarm_fish.speed_sp.x, -swarm_fish.speed_sp.z, -swarm_fish.yaw_rate_sp" pre_call="swarm_fish_velocity_run()"/>
     </block>
+    <block group="fish" name="Test Fish" strip_button="Test Swarm Nav">
+      <call fun="swarm_fish_velocity_run()"/>
+    </block>
     <block name="Land Here" strip_button="Land Here" group="home">
      <call_once fun="NavSetWaypointHere(WP_STDBY)"/>
     </block>
