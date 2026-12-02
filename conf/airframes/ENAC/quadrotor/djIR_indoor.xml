@@ -57,6 +57,7 @@
     <module name="thermal_ctl">
       <configure name="EXTRA_DL_PORT" value="UART3"/>
       <configure name="EXTRA_DL_BAUD" value="B115200"/>
+      <define name="THERMAL_WP" value="WP_FIRE"/>
     </module>
 
     <!--module name="scout_detector">
