@@ -29,6 +29,13 @@
 
       <configure name="MODEM_PORT_OUT" value="4242+2*$(AC_ID)"/>
       <configure name="MODEM_PORT_IN"  value="4243+2*$(AC_ID)"/>
+      <module name="extra_dl">
+        <configure name="EXTRA_DL_PORT" value="UDP1"/>
+        <configure name="EXTRA_DL_BAUD" value="B115200"/>
+        <define name="UDP1_PORT_OUT" value="4262+2*$(AC_ID)"/>
+        <define name="UDP1_PORT_IN" value="4263+2*$(AC_ID)"/>
+      </module>
+      <module name="uart"/>
     </target>
 
     <module name="telemetry" type="transparent_udp"/>
@@ -150,18 +157,22 @@
   <section name="SWARM_FISH" prefix="SWARM_FISH_">
     <define name="NB_NEIGHBORS" value="1"/>
     <define name="ARENA_RADIUS" value="3.8"/>
-    <define name="SPEED" value="0.3"/>
-    <define name="MAX_SPEED" value="0.5"/>
+    <define name="SPEED" value="0.5"/>
+    <define name="MAX_SPEED" value="1.0"/>
     <define name="MIN_SPEED" value="0.1"/>
-    <define name="ALT" value="3."/>
+    <define name="ALT" value="2."/>
     <define name="MAX_ALT" value="6."/>
     <define name="MIN_ALT" value="0.5"/>
     <define name="D_ATT" value="1.5"/>
     <define name="L_ATT" value="3."/>
+    <define name="Y_ALI" value="0.5"/>
     <define name="L_ALI" value="2."/>
-    <define name="Y_Z" value="3."/>
+    <define name="Y_V" value="0.5"/>
+    <define name="Y_Z" value="1.5"/>
     <define name="D_Z" value="1."/>
     <define name="L_Z" value="2."/>
+    <define name="Y_NAV" value="1.6"/>
+    <define name="Y_OBS" value="0.8"/>
     <define name="L_OBS" value="1.5"/>
     <define name="L_Z_OBS" value="1.0"/>
   </section>
