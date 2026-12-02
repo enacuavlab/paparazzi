@@ -190,6 +190,8 @@ double vehicle_radius_max;
 /// Timestep used for higher fidelity near the ground
 double min_dt;
 
+static const double earth_radius = 6378137.0;
+
 void nps_fdm_init(double dt)
 {
 
@@ -236,6 +238,17 @@ void nps_fdm_run_step(bool launch __attribute__((unused)), double *commands, int
     printf("Launching with speed of %.1f m/s!\n", (float)NPS_JSBSIM_LAUNCHSPEED);
     FDMExec->GetIC()->SetUBodyFpsIC(FeetOfMeters(NPS_JSBSIM_LAUNCHSPEED));
     FDMExec->RunIC();
+#ifdef NPS_JSBSIM_LAUNCH_RPM
+    // Model a motor already running at hand launch. Starting an electric
+    // propeller from rest at full power can produce a large torque transient.
+    FGPropulsion *propulsion = FDMExec->GetPropulsion();
+    for (uint32_t i = 0; i < propulsion->GetNumEngines(); i++) {
+      FGThruster *thruster = propulsion->GetEngine(i)->GetThruster();
+      if (thruster->GetRPM() < NPS_JSBSIM_LAUNCH_RPM) {
+        thruster->SetRPM(NPS_JSBSIM_LAUNCH_RPM);
+      }
+    }
+#endif
     already_launched = TRUE;
   }
 #endif
@@ -632,16 +645,25 @@ static void init_jsbsim(double dt)
     IC->SetVgroundFpsIC(0.);
 
     double nav_lat0, nav_lon0, ground_alt = 0.;
-    if (isnan(nps_main.initial_pos_lla[0]) || isnan(nps_main.initial_pos_lla[1]) || isnan(nps_main.initial_pos_lla[2])) {
+    if (!isnan(nps_main.initial_pos_lla[0]) && !isnan(nps_main.initial_pos_lla[1]) && !isnan(nps_main.initial_pos_lla[2])) {
+      // Use command-line lat lon alt
+      nav_lat0 = nps_main.initial_pos_lla[0];
+      nav_lon0 = nps_main.initial_pos_lla[1];
+      ground_alt = nps_main.initial_pos_lla[2];
+    } else if (!isnan(nps_main.initial_pos_enu[0]) && !isnan(nps_main.initial_pos_enu[1]) && !isnan(nps_main.initial_pos_enu[2])) {
+      // Use command-line ENU
+      double x = nps_main.initial_pos_enu[0];
+      double y = nps_main.initial_pos_enu[1];
+      double z = nps_main.initial_pos_enu[2];
+      // use a local approximation from the flight plan reference point
+      nav_lat0 = NAV_LAT0 / 1e7 + DegOfRad(y / earth_radius);
+      nav_lon0 = NAV_LON0 / 1e7 + DegOfRad(x / (earth_radius * cos(RadOfDeg(NAV_LAT0 / 1e7))));
+      ground_alt = GROUND_ALT + z;
+    } else {
       // Use flight plan initial conditions
       nav_lat0 = NAV_LAT0 / 1e7;
       nav_lon0 = NAV_LON0 / 1e7;
       ground_alt = GROUND_ALT;
-    } else {
-      // Use command-line lat lon
-      nav_lat0 = nps_main.initial_pos_lla[0];
-      nav_lon0 = nps_main.initial_pos_lla[1];
-      ground_alt = nps_main.initial_pos_lla[2];
     }
     // convert geodetic lat from flight plan to geocentric
     double gd_lat = RadOfDeg(nav_lat0);

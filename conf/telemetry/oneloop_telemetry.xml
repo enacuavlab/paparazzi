@@ -38,13 +38,13 @@
       <message name="INS_EKF2"                 period=".25"/>
       <message name="INS_EKF2_EXT"             period="4.25"/>
       <message name="FBW_STATUS"               period="2.1"/>
-      <message name="WIND_INFO_RET"            period="9.2"/>
       <message name="AHRS_BIAS"                period="7.5"/>
       <message name="HOVER_LOOP"               period="0.3"/>
       <message name="GUIDANCE_H_REF_INT"       period="0.31"/>
       <message name="GUIDANCE_INDI_HYBRID"     period="0.4"/>
       <message name="HYBRID_GUIDANCE"          period="0.4"/>
-      <!--<message name="ESC"                      period="0.5"/>-->
+      <!--<message name="ESC_TELEMETRY"            period="0.5"/>-->
+      <!--<message name="SERVO_TELEMETRY"          period="0.5"/>-->
       <message name="AHRS_REF_QUAT"            period="0.5"/>
       <message name="INS_FLOW_INFO"            period="0.5"/>
       <!-- <message name="GPS_RTK"                  period="0.5"/> -->
@@ -101,13 +101,13 @@
       <message name="INS_EKF2"                 period=".25"/>
       <message name="INS_EKF2_EXT"             period="4.25"/>
       <message name="FBW_STATUS"               period="2.1"/>
-      <message name="WIND_INFO_RET"            period="9.2"/>
       <message name="AHRS_BIAS"                period="7.5"/>
       <message name="HOVER_LOOP"               period="0.3"/>
       <message name="GUIDANCE_H_REF_INT"       period="0.31"/>
       <message name="GUIDANCE_INDI_HYBRID"     period="0.4"/>             
       <message name="HYBRID_GUIDANCE"          period="0.4"/>
-      <message name="ESC"                      period="0.5"/>
+      <message name="ESC_TELEMETRY"            period="0.5"/>
+      <message name="SERVO_TELEMETRY"          period="0.5"/>
       <message name="AHRS_REF_QUAT"            period="0.2"/>
       <message name="INS_FLOW_INFO"            period="0.2"/>
       <message name="GPS_RELPOS"               period="0.2"/>
@@ -312,13 +312,13 @@
       <message name="LIDAR"                    period="0.05"/>
       <message name="INS_EKF2"                 period="0.05"/>
       <message name="INS_EKF2_EXT"             period="0.1"/>
-      <message name="WIND_INFO_RET"            period="0.2"/>
       <message name="AHRS_BIAS"                period="0.5"/>
       <message name="AHRS_REF_QUAT"            period="0.01"/>
       <message name="GUIDANCE_H_REF_INT"       period="0.02"/>
       <message name="GUIDANCE_INDI_HYBRID"     period="0.002"/>
       <message name="HYBRID_GUIDANCE"          period="0.02"/>
-      <message name="ESC"                      period="0.002"/>
+      <message name="ESC_TELEMETRY"            period="0.02"/>
+      <message name="SERVO_TELEMETRY"          period="0.02"/>
       <message name="STAB_ATTITUDE"            period="0.002"/>
       <message name="ACTUATORS"                period="0.002"/>
       <message name="GPS_RELPOS"               period="0.1"/>

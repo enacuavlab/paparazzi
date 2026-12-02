@@ -73,7 +73,7 @@
     <module name="cv_detect_color_object">
       <define name="COLOR_OBJECT_DETECTOR_CAMERA1" value="front_camera"/>
       <define name="COLOR_OBJECT_DETECTOR_FPS1" value="0"/>
-      <define name="COLOR_OBJECT_DETECTOR_DRAW1" value="1"/>
+      <define name="COLOR_OBJECT_DETECTOR_DRAW1" value="0"/>
     </module>
     <module name="orange_avoider">
       <define name="ORANGE_AVOIDER_VISUAL_DETECTION_ID" value="COLOR_OBJECT_DETECTION1_ID"/>
@@ -128,12 +128,6 @@
     <define name="TARGET_EXPOSURE" value="30" />
     <!--define name="OUTPUT_SCALER" value="0.25"/>
     <define name="TARGET_FPS" value="20" /-->
-  </section>
-
-  <section name="AIR_DATA" prefix="AIR_DATA_">
-    <define name="CALC_AIRSPEED" value="FALSE"/>
-    <define name="CALC_TAS_FACTOR" value="FALSE"/>
-    <define name="CALC_AMSL_BARO" value="TRUE"/>
   </section>
 
   <section name="IMU" prefix="IMU_">
@@ -278,5 +272,8 @@
     <define name="CRITIC_BAT_LEVEL" value="10.8" unit="V"/>
     <define name="LOW_BAT_LEVEL" value="11.1" unit="V"/>
     <define name="MAX_BAT_LEVEL" value="12.4" unit="V"/>
+    <define name="BAT_NB_CELLS" value="3"/>
+    <define name="BAT_CAPACITY" value="1200" unit="mAh"/>
+    <define name="BAT_TYPE" value="LIPO"/>
   </section>
 </airframe>

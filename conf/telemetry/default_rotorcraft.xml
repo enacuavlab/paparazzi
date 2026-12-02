@@ -36,7 +36,6 @@
       <message name="LOGGER_STATUS"            period="5.1"/>
       <message name="LIDAR"                    period="1.2"/>
       <message name="INS_EKF2"                 period=".25"/>
-      <message name="WIND_INFO_RET"            period="1."/>
       <message name="AHRS_REF_QUAT"            period="0.5"/>
       <message name="STAB_ATTITUDE"            period=".25"/>
     </mode>
@@ -203,7 +202,8 @@
       <message name="IMU_ACCEL_SCALED"         period=".075"/>
       <message name="IMU_MAG_SCALED"           period=".2"/>
       <message name="LIDAR"                    period="0.05"/>
-      <message name="ESC"                      period="0.05"/>
+      <message name="ESC_TELEMETRY"            period="0.05"/>
+      <message name="SERVO_TELEMETRY"          period="0.05"/>
       <message name="STAB_ATTITUDE"            period=".1"/>
     </mode>
   </process>

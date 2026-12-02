@@ -16,7 +16,7 @@
       (EPH 5 m, speed accuracy 1.0 m/s, PX4 uses 3 m and 0.5 m/s) and of PX4 for the rest (EPV 5 m,
       10 s healthy before use).
       See sw/ext/px4_ekf2/generated/ekf2_params.h and https://docs.px4.io/main/en/advanced_config/parameter_reference.html
-      Sensors are only used when their data arrives, so a sensor enabled in a *_CTRL parameter
+      Sensors are only used when their data arrives, so a sensor enabled in a ``*_CTRL`` parameter
       without that sensor does nothing.
 
       Airspeed and sideslip are only fused in fixed wing flight: always for the fixedwing firmware,
@@ -26,6 +26,10 @@
     <define name="INS_EKF2_OPTITRACK" value="FALSE|TRUE" description="Indoor configuration with only external vision (e.g. Optitrack): EV position, velocity, yaw and height, no GNSS, magnetometer and barometer, EV noise 0.02 m / 0.05 rad and delay 175 ms (each can be changed)"/>
     <define name="INS_EKF2_GPS_CTRL" value="7" description="GNSS fusion bitmask: 1 horizontal position, 2 vertical position, 4 velocity, 8 dual antenna heading (EKF2_GPS_CTRL_*)"/>
     <define name="INS_EKF2_HGT_REF" value="0" description="Height reference: 0 baro (default, PX4 uses 1), 1 GNSS, 2 range finder, 3 external vision (EKF2_HGT_REF_*)"/>
+    <define name="INS_EKF2_GNSS_ALT_ALIGN" value="TRUE|FALSE" description="With the barometer as height reference, align the altitude and the origin altitude to the GNSS height once while disarmed on the ground with an accurate GNSS height, as the barometer gives a pressure altitude at 1013.25 hPa (about 8 m off per hPa of the actual sea level pressure). Again only after another height reset of the EKF (default: TRUE)"/>
+    <define name="INS_EKF2_GNSS_ALT_ALIGN_THR" value="5" unit="m" description="GNSS height difference before the altitude is aligned (default: 5 m)"/>
+    <define name="INS_EKF2_GNSS_ALT_ALIGN_VACC" value="2" unit="m" description="Maximum GNSS vertical accuracy to align the altitude, so not with an indoor GNSS (default: 2 m)"/>
+    <define name="INS_EKF2_GNSS_ALT_ALIGN_TIME" value="10" unit="s" description="Time the GNSS vertical accuracy stays below INS_EKF2_GNSS_ALT_ALIGN_VACC before the altitude is aligned, so the GNSS height bias has converged (default: 10 s)"/>
     <define name="INS_EKF2_MAG_TYPE" value="0" description="Magnetometer: 0 automatic (heading on the ground, 3D in the air), 1 heading, 5 none, 6 only to initialize the heading (EKF2_MAG_TYPE_*)"/>
     <define name="INS_EKF2_EV_CTRL" value="0" description="External vision fusion bitmask: 1 horizontal position, 2 vertical position, 4 velocity, 8 yaw (EKF2_EV_CTRL_*), 15 with INS_EKF2_OPTITRACK"/>
     <define name="INS_EKF2_OF_CTRL" value="1" description="Optical flow fusion"/>
@@ -34,7 +38,7 @@
     <define name="INS_EKF2_IMU_CTRL" value="7" description="IMU bitmask: 1 gyro bias, 2 accel bias, 4 gravity vector fusion"/>
     <define name="INS_EKF2_ARSP_THR" value="0" description="Airspeed fusion above this true airspeed [m/s], 0 disables it (fixedwing default 8, 10 for hybrids as PX4 for VTOL)"/>
     <define name="INS_EKF2_FUSE_BETA" value="0" description="Synthetic sideslip fusion in fixed wing flight (fixedwing default 1, also 1 for hybrids)"/>
-    <define name="INS_EKF2_AIRSPEED_ID" value="ABI_BROADCAST" description="ABI sender ID of the airspeed: any sensor, or AIRSPEED_AIR_DATA_ID computed by air_data from a differential pressure sensor (the airspeed estimated from the wind is never used). Choose one when a sensor gives both."/>
+    <define name="INS_EKF2_AIRSPEED_ID" value="AIR_DATA_SENDER_ID" description="ABI sender ID of the airspeed (default: AIR_DATA_SENDER_ID, the sensor selected by air_data; the airspeed estimated from the wind is never used)"/>
     <define name="INS_EKF2_GNSS_CHECK" value="(GNSS_CHECK_NSATS|GNSS_CHECK_EPH|GNSS_CHECK_SACC|GNSS_CHECK_FIX)" description="GNSS checks before the GNSS data is used (GNSS_CHECK_*), PX4 uses all except jamming (2047)"/>
     <define name="INS_EKF2_GNSS_REQ_EPH" value="5.0" description="Maximum horizontal position accuracy [m] (PX4 3.0)"/>
     <define name="INS_EKF2_GNSS_REQ_EPV" value="5.0" description="Maximum vertical position accuracy [m]"/>
@@ -49,7 +53,7 @@
     <define name="INS_EKF2_RNG_MAX_DIST" value="4" description="Maximum distance the range finder measures [m]"/>
     <define name="INS_EKF2_OF_MAX_RATE" value="200" description="Maximum flow rate the optical flow sensor measures [rad/s]"/>
     <define name="INS_EKF2_AGL_ID" value="ABI_BROADCAST" description="ABI sensor ID used as input for AGL measurements"/>
-    <define name="INS_EKF2_BARO_ID" value="ABI_BROADCAST" description="ABI sensor ID used ad input for Barometric measurements"/>
+    <define name="INS_EKF2_BARO_ID" value="AIR_DATA_SENDER_ID" description="ABI sensor ID used ad input for Barometric measurements (default: AIR_DATA_SENDER_ID, the barometer selected by air_data)"/>
     <define name="INS_EKF2_GYRO_ID" value="ABI_BROADCAST" description="ABI sensor ID used as input for gyro measurements"/>
     <define name="INS_EKF2_ACCEL_ID" value="ABI_BROADCAST" description="ABI sensor ID used ad input for acceleration measurements"/>
     <define name="INS_EKF2_MAG_ID" value="ABI_BROADCAST" description="ABI sensor ID used as input for magnetic measurements"/>
@@ -64,6 +68,11 @@
     <define name="INS_EKF2_LOG_DEVICE" value="flightrecorder_sdlog" description="SD log device for the EKF inputs (flightrecorder_sdlog or chibios_sdlog)"/>
     <define name="INS_EKF2_LOG_WAIT" value="60" description="Maximum time to wait for the log before the EKF starts without logging the inputs [s]"/>
     <define name="INS_EKF2_LOG_OUTPUT_DIV" value="10" description="Also log the EKF output every this number of updates, to check the replay (0 to disable)"/>
+    <define name="INS_EKF2_AT_REST_DETECTION" value="TRUE|FALSE" description="At rest detection (disarmed, on the ground and still, as the PX4 land detector: GNSS drift checks, zero velocity and zero gyro fusion on the ground). Set to FALSE on a moving platform (e.g. a ship or car deck), where the IMU can look still while moving (default: TRUE)"/>
+    <define name="INS_EKF2_AT_REST_GYRO" value="0.3" unit="deg/s" description="At rest detection: gyro threshold on its deviation from a 2 s average (default: 0.3 deg/s)"/>
+    <define name="INS_EKF2_AT_REST_ACCEL" value="0.1" unit="m/s2" description="At rest detection: accelerometer threshold on its deviation from a 2 s average (default: 0.1 m/s2)"/>
+    <define name="INS_EKF2_AT_REST_RATE" value="1.0" unit="deg/s" description="At rest detection: threshold on the 2 s average rotation rate without the estimated gyro bias, so a slow rotation isn't fused as gyro bias (default: 1 deg/s)"/>
+    <define name="INS_EKF2_AT_REST_TIME" value="1.0" unit="s" description="At rest detection: time below all thresholds before the vehicle is at rest (default: 1 s)"/>
     <define name="INS_EKF2_FORCE_NAV_REF" value="FALSE|TRUE" description="force to use the reference defined in the flight plan and not the one computed by the filter after first good GPS position"/>
 
     <configure name="USE_ALT_LLA_WAYPOINTS" value="FALSE|TRUE" description="Use LLA altitude instead of LTP z for long distance flight (default=TRUE)"/>
@@ -76,7 +85,7 @@
     </dl_settings>
   </settings>
   <dep>
-    <depends>@gps,@mag,@imu</depends>
+    <depends>@gps,@mag,@imu,air_data</depends>
     <provides>ins,ahrs</provides>
   </dep>
   <header>

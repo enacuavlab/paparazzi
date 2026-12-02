@@ -9,7 +9,7 @@ Paparazzi UAS
 </a>
 
 Paparazzi is a free open source software package for Unmanned (Air) Vehicle Systems.
-For many years, the system has been used successfuly by hobbyists, universities and companies all over the world, on vehicles of various sizes (11.9g to 25kg).
+For many years, the system has been used successfully by hobbyists, universities and companies all over the world, on vehicles of various sizes (11.9g to 25kg).
 Paparazzi supports fixed wing, rotorcraft, hybrids, flapping vehicles and it is even possible to use it for boats and surface vehicles.
 
 Documentation is available here https://paparazzi-uav.readthedocs.io/en/latest/
@@ -30,6 +30,9 @@ git clone https://github.com/paparazzi/paparazzi.git
 cd ./paparazzi
 ./install.sh
 ```
+
+`./install.sh` opens a window to choose what to install; `./install.sh --all` installs everything without the window.
+In an active conda environment the Python packages are installed there (`./install.sh --help` for the other options).
 
 
 

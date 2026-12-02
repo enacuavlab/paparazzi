@@ -175,6 +175,51 @@ PRINT_CONFIG_VAR(INS_EKF2_GNSS_CHECK)
 #define INS_EKF2_HGT_REF EKF2_HGT_REF_BARO
 #endif
 
+/** At rest detection, as the PX4 land detector (at rest when landed and not moving for 1 s): the EKF then
+ *  runs the GNSS drift checks on the ground, fuses zero velocity without other velocity aiding (so a drifting
+ *  GNSS, e.g. indoors, doesn't tilt it) and fuses the gyro as its bias.
+ *  At rest when disarmed, on the ground, the gyro and accelerometer deviation from their 2 s average (low-passed
+ *  over 0.5 s) stay below the thresholds and the average rotation rate (without the gyro bias) below
+ *  INS_EKF2_AT_REST_RATE, for INS_EKF2_AT_REST_TIME.
+ *  Stricter than the PX4 vibration metric, which doesn't see the vehicle being turned by hand (and would then
+ *  fuse that rotation as gyro bias).
+ *  Disable it (FALSE) on a moving platform (e.g. a ship or car deck), where the IMU can look still while moving */
+#ifndef INS_EKF2_AT_REST_DETECTION
+#define INS_EKF2_AT_REST_DETECTION TRUE
+#endif
+#ifndef INS_EKF2_AT_REST_GYRO
+#define INS_EKF2_AT_REST_GYRO 0.3f    ///< gyro threshold (deg/s), noise at rest about 0.15
+#endif
+#ifndef INS_EKF2_AT_REST_ACCEL
+#define INS_EKF2_AT_REST_ACCEL 0.1f   ///< accelerometer threshold (m/s2), noise at rest about 0.04
+#endif
+#ifndef INS_EKF2_AT_REST_RATE
+#define INS_EKF2_AT_REST_RATE 1.f     ///< average rotation rate threshold (deg/s), above the gyro bias before it is estimated
+#endif
+#ifndef INS_EKF2_AT_REST_TIME
+#define INS_EKF2_AT_REST_TIME 1.f     ///< time below the thresholds before at rest (s)
+#endif
+
+/** Align the altitude to GNSS on the ground when the barometer is the height reference.
+ *  The barometer gives a pressure altitude (standard atmosphere, 1013.25 hPa), which is off by
+ *  about 8 m per hPa of the actual sea level pressure (e.g. 200 m at 989 hPa). Once, while disarmed on
+ *  the ground with an accurate GNSS height (vertical accuracy below INS_EKF2_GNSS_ALT_ALIGN_VACC, so not
+ *  indoors) that differs more than INS_EKF2_GNSS_ALT_ALIGN_THR, the altitude and the origin altitude are
+ *  set to the GNSS height. The barometer offset follows, so the barometer stays the height reference with
+ *  the GNSS altitude. It is done again only after another height reset of the EKF. */
+#ifndef INS_EKF2_GNSS_ALT_ALIGN
+#define INS_EKF2_GNSS_ALT_ALIGN TRUE
+#endif
+#ifndef INS_EKF2_GNSS_ALT_ALIGN_THR
+#define INS_EKF2_GNSS_ALT_ALIGN_THR 5.f   ///< GNSS height difference (m) before the altitude is aligned
+#endif
+#ifndef INS_EKF2_GNSS_ALT_ALIGN_VACC
+#define INS_EKF2_GNSS_ALT_ALIGN_VACC 2.f  ///< maximum GNSS vertical accuracy (m) to align the altitude
+#endif
+#ifndef INS_EKF2_GNSS_ALT_ALIGN_TIME
+#define INS_EKF2_GNSS_ALT_ALIGN_TIME 10.f ///< time (s) the GNSS vertical accuracy stays below INS_EKF2_GNSS_ALT_ALIGN_VACC before aligning, so the GNSS height bias has converged
+#endif
+
 /* Vehicle specific defaults, as PX4 (rc.fw_defaults and rc.mc_defaults) */
 #if defined(FIXEDWING_FIRMWARE)
 #ifndef INS_EKF2_ARSP_THR
@@ -234,23 +279,19 @@ PRINT_CONFIG_VAR(INS_EKF2_OF_MAX_RATE)
  *  any sensor, or the airspeed computed by air_data from a differential pressure sensor.
  *  The airspeed estimated from the wind (wind_estimation_quadrotor) is never used. */
 #ifndef INS_EKF2_AIRSPEED_ID
-#define INS_EKF2_AIRSPEED_ID ABI_BROADCAST
+#define INS_EKF2_AIRSPEED_ID AIR_DATA_SENDER_ID
 #endif
 PRINT_CONFIG_VAR(INS_EKF2_AIRSPEED_ID)
 
 /** default barometer to use in INS */
 #ifndef INS_EKF2_BARO_ID
-#if USE_BARO_BOARD
-#define INS_EKF2_BARO_ID BARO_BOARD_SENDER_ID
-#else
-#define INS_EKF2_BARO_ID ABI_BROADCAST
-#endif
+#define INS_EKF2_BARO_ID AIR_DATA_SENDER_ID
 #endif
 PRINT_CONFIG_VAR(INS_EKF2_BARO_ID)
 
 /** default temperature sensor to use in INS */
 #ifndef INS_EKF2_TEMPERATURE_ID
-#define INS_EKF2_TEMPERATURE_ID ABI_BROADCAST
+#define INS_EKF2_TEMPERATURE_ID AIR_DATA_SENDER_ID
 #endif
 PRINT_CONFIG_VAR(INS_EKF2_TEMPERATURE_ID)
 
@@ -399,7 +440,7 @@ static uint64_t ekf2_delayed_time_us(uint32_t stamp, uint32_t delay_ms)
 enum ekf2_input_type {
   EKF2_IN_IMU, EKF2_IN_UPDATE, EKF2_IN_MAG, EKF2_IN_BARO, EKF2_IN_GNSS, EKF2_IN_GNSS_YAW,
   EKF2_IN_AIRSPEED, EKF2_IN_RANGE, EKF2_IN_FLOW, EKF2_IN_EV, EKF2_IN_FLAGS, EKF2_IN_ORIGIN,
-  EKF2_IN_PARAMS, EKF2_IN_CONFIG, EKF2_IN_OUTPUT
+  EKF2_IN_PARAMS, EKF2_IN_CONFIG, EKF2_IN_OUTPUT, EKF2_IN_ALT_RESET
 };
 
 #if INS_EKF2_LOG_INPUTS
@@ -706,18 +747,6 @@ static void send_filter_status(struct transport_tx *trans, struct link_device *d
   }
 
   pprz_msg_send_STATE_FILTER_STATUS(trans, dev, AC_ID, &ahrs_ekf2_id, &mde, &filter_fault_status_16);
-}
-
-static void send_wind_info_ret(struct transport_tx *trans, struct link_device *dev)
-{
-  Vector2f wind = ekf.getWindVelocity();
-  const Vector3f vel = ekf.getVelocity();
-  // True airspeed from the velocity and the wind estimate
-  float tas = Vector3f(vel(0) - wind(0), vel(1) - wind(1), vel(2)).norm();
-  uint8_t flags = 0x5;
-  float f_zero = 0;
-
-  pprz_msg_send_WIND_INFO_RET(trans, dev, AC_ID, &flags, &wind(1), &wind(0), &f_zero, &tas);
 }
 
 static void send_ahrs_bias(struct transport_tx *trans, struct link_device *dev)
@@ -1152,6 +1181,8 @@ void ins_ekf2_init(void)
   ekf2.quat_reset_counter = 0;
   ekf2.temp = 20.0f; // Default temperature of 20 degrees celcius
   ekf2.in_air = false;
+  ekf2.gnss_vacc = INFINITY;
+  ekf2.gnss_vacc_ok_time = 0;
   ekf2.armed = false;
   ekf2.fixed_wing = false;
   ekf2.air_density = PPRZ_ISA_AIR_DENSITY;
@@ -1204,7 +1235,6 @@ void ins_ekf2_init(void)
   register_periodic_telemetry(DefaultPeriodic, PPRZ_MSG_ID_INS_EKF2, send_ins_ekf2);
   register_periodic_telemetry(DefaultPeriodic, PPRZ_MSG_ID_INS_EKF2_EXT, send_ins_ekf2_ext);
   register_periodic_telemetry(DefaultPeriodic, PPRZ_MSG_ID_STATE_FILTER_STATUS, send_filter_status);
-  register_periodic_telemetry(DefaultPeriodic, PPRZ_MSG_ID_WIND_INFO_RET, send_wind_info_ret);
   register_periodic_telemetry(DefaultPeriodic, PPRZ_MSG_ID_AHRS_BIAS, send_ahrs_bias);
   register_periodic_telemetry(DefaultPeriodic, PPRZ_MSG_ID_AHRS_QUAT_INT, send_ahrs_quat);
   register_periodic_telemetry(DefaultPeriodic, PPRZ_MSG_ID_EXTERNAL_POSE_DOWN, send_external_pose_down);
@@ -1283,7 +1313,52 @@ static void reset_cb(uint8_t sender_id UNUSED, uint8_t flag)
   }
 }
 
-/** Give the arming and in-air state to the EKF when it changes, and every second
+/** At rest detection from the IMU samples given to the EKF */
+static struct {
+  Vector3f gyro_avg;      ///< 2 s average of the gyro (rad/s)
+  Vector3f accel_avg;     ///< 2 s average of the accelerometer (m/s2)
+  float gyro_metric;      ///< Low-passed deviation of the gyro from its average (rad/s)
+  float accel_metric;     ///< Low-passed deviation of the accelerometer from its average (m/s2)
+  float still_time;       ///< Time below the thresholds (s)
+  bool init;
+  volatile bool still;    ///< Below the thresholds for INS_EKF2_AT_REST_TIME
+  bool at_rest;           ///< Last at rest flag given to the EKF
+} ekf2_rest;
+
+static void ins_ekf2_at_rest_update(const imuSample &imu, const Vector3f &gyro_bias)
+{
+  if (!(imu.delta_ang_dt > 0.f) || !(imu.delta_vel_dt > 0.f)) {
+    return;
+  }
+  const float dt = imu.delta_ang_dt;
+  const Vector3f gyro = imu.delta_ang / imu.delta_ang_dt;
+  const Vector3f accel = imu.delta_vel / imu.delta_vel_dt;
+  const float gyro_thr = INS_EKF2_AT_REST_GYRO * (float)M_PI / 180.f;
+  if (!ekf2_rest.init) {
+    ekf2_rest.gyro_avg = gyro;
+    ekf2_rest.accel_avg = accel;
+    ekf2_rest.gyro_metric = 10.f * gyro_thr;
+    ekf2_rest.accel_metric = 10.f * INS_EKF2_AT_REST_ACCEL;
+    ekf2_rest.init = true;
+    return;
+  }
+  const float alpha_avg = fminf(dt / 2.f, 1.f);
+  const float alpha = fminf(dt / 0.5f, 1.f);
+  ekf2_rest.gyro_avg += (gyro - ekf2_rest.gyro_avg) * alpha_avg;
+  ekf2_rest.accel_avg += (accel - ekf2_rest.accel_avg) * alpha_avg;
+  ekf2_rest.gyro_metric += ((gyro - ekf2_rest.gyro_avg).norm() - ekf2_rest.gyro_metric) * alpha;
+  ekf2_rest.accel_metric += ((accel - ekf2_rest.accel_avg).norm() - ekf2_rest.accel_metric) * alpha;
+  const float rate = (ekf2_rest.gyro_avg - gyro_bias).norm();
+  if (ekf2_rest.gyro_metric < gyro_thr && ekf2_rest.accel_metric < INS_EKF2_AT_REST_ACCEL
+      && rate < INS_EKF2_AT_REST_RATE * (float)M_PI / 180.f) {
+    ekf2_rest.still_time = fminf(ekf2_rest.still_time + dt, INS_EKF2_AT_REST_TIME);
+  } else {
+    ekf2_rest.still_time = 0.f;
+  }
+  ekf2_rest.still = (ekf2_rest.still_time >= INS_EKF2_AT_REST_TIME);
+}
+
+/** Give the arming, in-air and at rest state to the EKF when it changes, and every second
  *  (the EKF ignores them until it is initialised by the first IMU data) */
 static void ins_ekf2_update_system_flags(void)
 {
@@ -1292,8 +1367,9 @@ static void ins_ekf2_update_system_flags(void)
   // airspeed and sideslip fusion, no ground effect, airspeed for the yaw estimator: always for the fixedwing
   // firmware, in forward flight for hybrids flown with the rotorcraft firmware (e.g. rotwing_state)
   bool fixed_wing = stateIsFixedWingFlight();
+  bool at_rest = INS_EKF2_AT_REST_DETECTION && !armed && !in_air && ekf2_rest.still;
   uint64_t now = ekf2_time_us(get_sys_time_usec());
-  if (in_air == ekf2.in_air && armed == ekf2.armed && fixed_wing == ekf2.fixed_wing
+  if (in_air == ekf2.in_air && armed == ekf2.armed && fixed_wing == ekf2.fixed_wing && at_rest == ekf2_rest.at_rest
       && now < ekf2.system_flags_time + 1000000) {
     return;
   }
@@ -1302,6 +1378,7 @@ static void ins_ekf2_update_system_flags(void)
   flags.time_us = now;
   flags.armed = armed;
   flags.in_air = in_air;
+  flags.at_rest = at_rest;
   flags.is_fixed_wing = fixed_wing;
   {
     int32_t bits = (flags.armed << 0) | (flags.at_rest << 1) | (flags.in_air << 2) | (flags.is_fixed_wing << 3)
@@ -1313,6 +1390,7 @@ static void ins_ekf2_update_system_flags(void)
   ekf2.in_air = in_air;
   ekf2.armed = armed;
   ekf2.fixed_wing = fixed_wing;
+  ekf2_rest.at_rest = at_rest;
   ekf2.system_flags_time = now;
 }
 
@@ -1364,6 +1442,56 @@ static void ins_ekf2_airspeed_update(void)
 }
 
 /* Update the INS state */
+/** Align the altitude to the GNSS height (see INS_EKF2_GNSS_ALT_ALIGN), logged for the replay */
+static void ins_ekf2_gnss_alt_align(uint64_t time_us)
+{
+#if INS_EKF2_GNSS_ALT_ALIGN
+  const auto &flags = ekf.control_status_flags();
+  if (ekf_params->ekf2_hgt_ref != EKF2_HGT_REF_BARO || !flags.baro_hgt || !flags.gps_hgt || ekf2.armed || ekf2.in_air) {
+    return;
+  }
+  // Once, until another height reset of the EKF (e.g. the barometer restarted, or a new origin)
+  static bool aligned = false;
+  static uint8_t aligned_reset_count = 0;
+  if (aligned && ekf.get_posD_reset_count() == aligned_reset_count) {
+    return;
+  }
+  aligned = false;
+  // GNSS height bias (GNSS height - altitude), updated by each fused GNSS sample, with an accurate GNSS height
+  // The bias follows the GNSS height with a time constant of a few seconds: only use it after the GNSS
+  // vertical accuracy stayed good for INS_EKF2_GNSS_ALT_ALIGN_TIME (not a bias from earlier inaccurate samples)
+  // and when the latest GNSS height agrees with it (innovation test passed)
+  const auto &bias_status = ekf.getGpsHgtBiasEstimatorStatus();
+  const float bias = bias_status.bias;
+  if (!(ekf2.gnss_vacc < INS_EKF2_GNSS_ALT_ALIGN_VACC) || ekf2.gnss_vacc_ok_time == 0 ||
+      time_us < ekf2.gnss_vacc_ok_time + (uint64_t)(INS_EKF2_GNSS_ALT_ALIGN_TIME * 1e6f) ||
+      !(bias_status.innov_test_ratio < 1.f) || !(fabsf(bias) > INS_EKF2_GNSS_ALT_ALIGN_THR)) {
+    return;
+  }
+  const LatLonAlt lla = ekf.getLatLonAlt();
+  int32_t ints[2] = {(int32_t)lround(lla.latitude_deg() * 1e7), (int32_t)lround(lla.longitude_deg() * 1e7)};
+  float alt = lla.altitude() + bias;
+  ekf2_log(EKF2_IN_ALT_RESET, time_us, 2, ints, 1, &alt);
+  ekf.resetGlobalPositionTo(ints[0] * 1e-7, ints[1] * 1e-7, alt);
+  // The origin altitude at the aligned altitude, so the local height starts at 0 (as a vertical reference reset)
+  uint64_t origin_time;
+  double origin_lat, origin_lon;
+  float origin_alt;
+  ekf.getEkfGlobalOrigin(origin_time, origin_lat, origin_lon, origin_alt);
+  ekf2_log_origin_set(time_us, origin_lat, origin_lon, alt);
+  ekf.setEkfGlobalOrigin(origin_lat, origin_lon, alt);
+  aligned = true;
+  aligned_reset_count = ekf.get_posD_reset_count();
+#if INS_EKF2_EVENT_MSGS
+  char text[48];
+  snprintf(text, sizeof(text), "altitude aligned to GNSS (%+.1f m)", (double)bias);
+  ekf2_event_add(text, true);
+#endif
+#else
+  (void)time_us;
+#endif
+}
+
 void ins_ekf2_update(void)
 {
   ekf2_log_check_start();
@@ -1379,6 +1507,7 @@ void ins_ekf2_update(void)
     uint64_t update_time = ekf2_time_us(get_sys_time_usec());
     ekf2_log(EKF2_IN_UPDATE, update_time, 0, NULL, 0, NULL);
     ekf.update();
+    ins_ekf2_gnss_alt_align(update_time);
     ekf2_log_output(update_time);
     ins_ekf2_check_events();
     ins_ekf2_preflight_filter();
@@ -1420,6 +1549,13 @@ void ins_ekf2_update(void)
       accel.z = ekf2.accel_ned.z;
       stateSetAccelNed_f(MODULE_INS_EKF2_ID, &accel);
 
+      /* Wind to air_data (which selects the wind of the state), only while it is estimated (airspeed or drag fusion) */
+      if (ekf.control_status_flags().wind) {
+        const Vector2f wind_f = ekf.getWindVelocity();
+        struct FloatVect3 wind = { wind_f(0), wind_f(1), NAN };
+        AbiSendMsgWIND_RAW(WIND_EKF2_ID, get_sys_time_usec(), &wind);
+      }
+
       /* Get local origin */
       // Position of local NED origin in GPS / WGS84 frame
       double ekf_origin_lat, ekf_origin_lon;
@@ -1433,7 +1569,8 @@ void ins_ekf2_update(void)
       } else {
         origin_time = 0;
       }
-      if (origin_time > ekf2.ltp_stamp) {
+      // Also when only the origin altitude changed (it has no timestamp of its own)
+      if (origin_time > ekf2.ltp_stamp || (origin_time > 0 && fabsf(ref_alt * 1e3f - ekf2.ltp_def.hmsl) > 10.f)) {
 #if INS_EKF2_FORCE_NAV_REF && USE_INS_NAV_INIT
         ekf2_log_origin_set(ekf2_time_us(get_sys_time_usec()), NAV_LAT0 * 1e-7, NAV_LON0 * 1e-7, (NAV_ALT0) * 1e-3);
         if (ekf.setEkfGlobalOrigin(NAV_LAT0 * 1e-7, NAV_LON0 * 1e-7, (NAV_ALT0) * 1e-3)) {
@@ -1546,6 +1683,7 @@ static void ins_ekf2_publish_attitude(uint64_t time_us)
                        imu_sample.delta_vel(0), imu_sample.delta_vel(1), imu_sample.delta_vel(2)};
     ekf2_log(EKF2_IN_IMU, imu_sample.time_us, 2, ints, 6, values);
   }
+  ins_ekf2_at_rest_update(imu_sample, ekf.getGyroBias());
   ekf.setIMUData(imu_sample);
 
   if (ekf.attitude_valid()) {
@@ -1744,6 +1882,12 @@ static void gps_cb(uint8_t sender_id __attribute__((unused)),
   checks_sample.vel = Vector3f{ned_vel.x, ned_vel.y, ned_vel.z};
   checks_sample.hacc = gps_s->hacc / 100.0f;
   checks_sample.vacc = gps_s->vacc / 100.0f;
+  ekf2.gnss_vacc = checks_sample.vacc;
+  if (!(ekf2.gnss_vacc < INS_EKF2_GNSS_ALT_ALIGN_VACC)) {
+    ekf2.gnss_vacc_ok_time = 0;
+  } else if (ekf2.gnss_vacc_ok_time == 0) {
+    ekf2.gnss_vacc_ok_time = ekf2_time_us(get_sys_time_usec()) + 1;  // never 0
+  }
   checks_sample.sacc = gps_s->sacc / 100.0f;
   checks_sample.fix_type = gps_s->fix;
   checks_sample.nsats = gps_s->num_sv;

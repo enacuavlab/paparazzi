@@ -88,7 +88,6 @@
     <module name="ins"           type="ekf2"/>
     <module name="nav"           type="hybrid"/>
 
-    <module name="air_data"/>
 
     <!-- Internal MAG -->
     <!--module name="mag_ist8310">
@@ -343,7 +342,7 @@
     <define name="CRITIC_BAT_LEVEL" value="18.6" unit="V"/>
     <define name="LOW_BAT_LEVEL" value="19.2" unit="V"/>
     <define name="MAX_BAT_LEVEL" value="25.2" unit="V"/>
-    <define name="BAT_NB_CELLS" value="4"/>
+    <define name="BAT_NB_CELLS" value="6"/>
   </section>
 
 </airframe>

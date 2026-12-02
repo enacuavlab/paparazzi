@@ -26,6 +26,7 @@ let my_id = "ground"
 let gps_mode_3D = 3
 let no_md5_check = ref false
 let replay_old_log = ref false
+let wind_info = ref false
 let log_name_arg = ref ""
 let udp_json_stream_addr = ref "127.0.0.1"
 let udp_json_stream_port = ref 9870
@@ -53,6 +54,9 @@ let conf_xml = ExtXml.parse_file (Env.paparazzi_home // "conf" // "conf.xml")
 
 let get_indexed_value = fun ?(text="UNK") t i ->
   if i >= 0 then t.(i) else text
+
+(* enable aircraft traffic info messages by default *)
+let ac_info = ref true
 
 (** The aircrafts store *)
 let aircrafts = Hashtbl.create 3
@@ -352,7 +356,19 @@ let send_wind = fun a ->
        "wspeed", PprzLink.Float wind_polar;
        "mean_aspeed", PprzLink.Float mean;
        "stddev", PprzLink.Float stddev] in
-    Ground_Pprz.message_send my_id "WIND" vs
+    Ground_Pprz.message_send my_id "WIND" vs;
+    if !wind_info then begin
+      (* WIND_INFO is the vector the wind blows to, north/east/down, NaN unknown *)
+      let to_dir = wind_cap_rad +. Latlong.pi in
+      let vs =
+        ["ac_id", PprzLink.String id;
+         "wind", PprzLink.Array [| PprzLink.Float (wind_polar *. cos to_dir);
+                                   PprzLink.Float (wind_polar *. sin to_dir);
+                                   PprzLink.Float nan |];
+         "airspeed", PprzLink.Float nan;
+         "temp", PprzLink.Float nan] in
+      Dl_Pprz.message_send dl_id "WIND_INFO" vs
+    end
   with
       _exc -> ()
 
@@ -432,7 +448,7 @@ let send_aircraft_msg = fun ac ->
     Ground_Pprz.message_send my_id "FLIGHT_PARAM" values;
 
     (** send ACINFO messages if more than one A/C registered *)
-    if Hashtbl.length aircrafts > 1 then
+    if !ac_info && Hashtbl.length aircrafts > 1 then
       begin
         let cm_of_m_32 = fun f -> PprzLink.Int32 (Int32.of_int (truncate (100. *. f))) in
         let cm_of_m = fun f -> PprzLink.Int (truncate (100. *. f)) in
@@ -968,6 +984,29 @@ let link_report = fun logging _sender vs ->
   with _ -> ()
 
 
+(** Got a LOG_MARK, log it under the aircraft it names, or under all aircraft if it names none *)
+let log_mark = fun logging _sender vs ->
+  (* a string as on the Ivy bus: quoted if it has spaces, "" if empty *)
+  let ivy_string = fun s ->
+    let s = String.trim (Str.global_replace (Str.regexp "\"") "" s) in
+    if s = "" then "\"\""
+    else if String.contains s ' ' || String.contains s '\t' then "\"" ^ s ^ "\""
+    else s in
+  let field = fun f -> ivy_string (try PprzLink.string_assoc f vs with _ -> "") in
+  let ac_id = Str.global_replace (Str.regexp "\"") "" (field "ac_id") in
+  let ac_ids =
+    if ac_id <> "" then [ac_id]
+    else
+      let l = Hashtbl.fold (fun id _ l -> id :: l) aircrafts [] in
+      if l = [] then ["ground"] else List.sort compare l in
+  let t = try PprzLink.float_assoc "unix_time" vs with _ -> U.gettimeofday () in
+  List.iter (fun id ->
+    let vs = [ "unix_time", PprzLink.String (sprintf "%.3f" t);
+               "source", PprzLink.String (field "source");
+               "ac_id", PprzLink.String (if id = "ground" then "\"\"" else id);
+               "text", PprzLink.String (field "text") ] in
+    log logging id "LOG_MARK" vs) ac_ids
+
 (** Get the 'ground' uplink messages, log them and send 'datalink' messages *)
 let ground_to_uplink = fun logging ->
   let bind_log_and_send = fun name handler ->
@@ -979,7 +1018,8 @@ let ground_to_uplink = fun logging ->
   bind_log_and_send "JUMP_TO_BLOCK" jump_block;
   bind_log_and_send "RAW_DATALINK" raw_datalink;
   bind_log_and_send "INFO_MSG_GROUND" info_msg_ground;
-  bind_log_and_send "LINK_REPORT" link_report
+  bind_log_and_send "LINK_REPORT" link_report;
+  bind_log_and_send "LOG_MARK" log_mark
 
 
 (* main loop *)
@@ -999,10 +1039,12 @@ let () =
       "-n", Arg.Clear logging, "Disable log";
       "-timestamp", Arg.Set timestamp, "Bind on timestampped messages";
       "-no_md5_check", Arg.Set no_md5_check, "Disable safety matching of live and current configurations";
+      "-noac_info", Arg.Clear ac_info, "Disables AC traffic info (uplink).";
       "-log_name", Arg.Set_string log_name_arg, "Name for output log (Time stamp will be";
       "-udp_json_stream_addr", Arg.Set_string udp_json_stream_addr, "Address of the server to stream udp JSON telemetry messages (default is localhost)";
       "-udp_json_stream_port", Arg.Set_int udp_json_stream_port, "Port of the server to stream udp JSON telemetry messages (default is 9870)";
       "-udp_json_stream_disable", Arg.Set udp_json_stream_disable, "Disable udp JSON stream";
+      "-wind_info", Arg.Set wind_info, "Send the wind estimated from the tracks to the aircraft (WIND_INFO)";
       "-replay_old_log", Arg.Set replay_old_log, "Enable aircraft registering on PPRZ_MODE messages"] in
 
   Arg.parse
