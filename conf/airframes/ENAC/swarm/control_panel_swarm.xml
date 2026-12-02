@@ -23,13 +23,13 @@
         <arg flag="--long_edge" constant="near"/>
         <arg flag="--x_side" constant="right"/>
         <arg flag="--ac_nose" constant="far"/>
-        <arg flag="-s" constant="192.168.1.240"/>
         <arg flag="-ac" constant="211 211"/>
         <arg flag="-ac" constant="212 212"/>
         <arg flag="-ac" constant="213 213"/>
         <arg flag="-ac" constant="214 214"/>
         <arg flag="-ac" constant="215 215"/>
         <arg flag="-ac" constant="216 216"/>
+        <arg flag="-s" constant="192.168.1.240"/>
       </program>
     </session>
     <session name="Flight: UDP">
@@ -128,12 +128,15 @@
     <session name="Simu 3 Bebop Indoor">
       <program name="Simulator">
         <arg flag="-a" constant="BEBOP2_210"/>
+        <arg flag="--initial_pos_enu" constant="0. -1. 0."/>
       </program>
       <program name="Simulator">
         <arg flag="-a" constant="BEBOP2_211"/>
+        <arg flag="--initial_pos_enu" constant="-2. -3. 0."/>
       </program>
       <program name="Simulator">
         <arg flag="-a" constant="BEBOP2_212"/>
+        <arg flag="--initial_pos_enu" constant="2. -3. 0."/>
       </program>
       <program name="Data Link">
         <arg flag="-udp"/>
@@ -147,6 +150,9 @@
         <arg flag="--ac" constant="210:4662:4663"/>
         <arg flag="--ac" constant="211:4664:4665"/>
         <arg flag="--ac" constant="212:4666:4667"/>
+        <arg flag="--ac" constant="210:4682:4683"/>
+        <arg flag="--ac" constant="211:4684:4685"/>
+        <arg flag="--ac" constant="212:4686:4687"/>
       </program>
     </session>
     <session name="Test: Swarm">
