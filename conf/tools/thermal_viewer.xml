@@ -1,0 +1,7 @@
+<program command="$/home/pprz/Projects/thermal_imav2026/visu/stats_udp.py" name="Thermal Viewer" icon="terminal-svgrepo-com.svg">
+  <doc>
+    <description>
+      Thermal Viewer
+    </description>
+  </doc>
+</program>
