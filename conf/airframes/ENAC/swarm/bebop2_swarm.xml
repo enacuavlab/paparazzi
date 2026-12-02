@@ -22,6 +22,7 @@
         <configure name="EXTRA_DL_PORT" value="UART5"/>
         <configure name="EXTRA_DL_BAUD" value="B115200"/>
       </module>
+      <module name="uart"/>
     </target>
 
     <target name="nps" board="pc">
@@ -29,6 +30,13 @@
 
       <configure name="MODEM_PORT_OUT" value="4242+2*$(AC_ID)"/>
       <configure name="MODEM_PORT_IN"  value="4243+2*$(AC_ID)"/>
+      <module name="extra_dl">
+        <configure name="EXTRA_DL_PORT" value="UDP1"/>
+        <configure name="EXTRA_DL_BAUD" value="B115200"/>
+        <define name="UDP1_PORT_OUT" value="4262+2*$(AC_ID)"/>
+        <define name="UDP1_PORT_IN" value="4263+2*$(AC_ID)"/>
+      </module>
+      <module name="udp"/>
     </target>
 
     <module name="telemetry" type="transparent_udp"/>

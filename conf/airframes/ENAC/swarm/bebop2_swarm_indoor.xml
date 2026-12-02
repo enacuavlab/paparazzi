@@ -35,7 +35,7 @@
         <define name="UDP1_PORT_OUT" value="4262+2*$(AC_ID)"/>
         <define name="UDP1_PORT_IN" value="4263+2*$(AC_ID)"/>
       </module>
-      <module name="uart"/>
+      <module name="udp"/>
     </target>
 
     <module name="telemetry" type="transparent_udp"/>

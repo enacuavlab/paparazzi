@@ -1,10 +1,11 @@
 <control_panel name="paparazzi control panel">
   <section name="sessions">
     <session name="Flight: Swarm">
-      <program name="Server"/>
+      <program name="Server">
+        <arg flag="-noac_info"/>
+      </program>
       <program name="Data Link">
         <arg flag="-udp"/>
-        <arg flag="-noac_info"/>
       </program>
       <program name="PprzGCS"/>
       <program name="rtcm2ivy">
@@ -12,10 +13,11 @@
       </program>
     </session>
     <session name="Flight: Swarm Indoor">
-      <program name="Server"/>
+      <program name="Server">
+        <arg flag="-noac_info"/>
+      </program>
       <program name="Data Link">
         <arg flag="-udp"/>
-        <arg flag="-noac_info"/>
       </program>
       <program name="PprzGCS"/>
       <program name="NatNet3">
@@ -83,10 +85,10 @@
       <program name="Data Link">
         <arg flag="-udp"/>
         <arg flag="-udp_broadcast"/>
-        <arg flag="-noac_info"/>
       </program>
       <program name="Server">
         <arg flag="-n"/>
+        <arg flag="-noac_info"/>
       </program>
       <program name="PprzLink Proxy">
         <arg flag="--ac" constant="10:4262:4263"/>
@@ -99,6 +101,16 @@
         <arg flag="--ac" constant="17:4276:4277"/>
         <arg flag="--ac" constant="18:4278:4279"/>
         <arg flag="--ac" constant="19:4280:4281"/>
+        <arg flag="--ac" constant="10:4282:4283"/>
+        <arg flag="--ac" constant="11:4284:4285"/>
+        <arg flag="--ac" constant="12:4286:4287"/>
+        <arg flag="--ac" constant="13:4288:4289"/>
+        <arg flag="--ac" constant="14:4290:4291"/>
+        <arg flag="--ac" constant="15:4202:4293"/>
+        <arg flag="--ac" constant="16:4294:4295"/>
+        <arg flag="--ac" constant="17:4296:4297"/>
+        <arg flag="--ac" constant="18:4298:4299"/>
+        <arg flag="--ac" constant="19:4300:4301"/>
       </program>
     </session>
     <session name="Simu 3 Bebop">
@@ -114,15 +126,18 @@
       <program name="Data Link">
         <arg flag="-udp"/>
         <arg flag="-udp_broadcast"/>
-        <arg flag="-noac_info"/>
       </program>
       <program name="Server">
         <arg flag="-n"/>
+        <arg flag="-noac_info"/>
       </program>
       <program name="PprzLink Proxy">
         <arg flag="--ac" constant="10:4262:4263"/>
         <arg flag="--ac" constant="11:4264:4265"/>
         <arg flag="--ac" constant="12:4266:4267"/>
+        <arg flag="--ac" constant="10:4282:4283"/>
+        <arg flag="--ac" constant="11:4284:4285"/>
+        <arg flag="--ac" constant="12:4286:4287"/>
       </program>
     </session>
     <session name="Simu 3 Bebop Indoor">
@@ -132,19 +147,19 @@
       </program>
       <program name="Simulator">
         <arg flag="-a" constant="BEBOP2_211"/>
-        <arg flag="--initial_pos_enu" constant="-2. -3. 0."/>
+        <arg flag="--initial_pos_enu" constant="-2. -2. 0."/>
       </program>
       <program name="Simulator">
         <arg flag="-a" constant="BEBOP2_212"/>
-        <arg flag="--initial_pos_enu" constant="2. -3. 0."/>
+        <arg flag="--initial_pos_enu" constant="2. -2. 0."/>
       </program>
       <program name="Data Link">
         <arg flag="-udp"/>
         <arg flag="-udp_broadcast"/>
-        <arg flag="-noac_info"/>
       </program>
       <program name="Server">
         <arg flag="-n"/>
+        <arg flag="-noac_info"/>
       </program>
       <program name="PprzLink Proxy">
         <arg flag="--ac" constant="210:4662:4663"/>
@@ -158,10 +173,10 @@
     <session name="Test: Swarm">
       <program name="Server">
         <arg flag="-n"/>
+        <arg flag="-noac_info"/>
       </program>
       <program name="Data Link">
         <arg flag="-udp"/>
-        <arg flag="-noac_info"/>
       </program>
       <program name="PprzGCS"/>
     </session>
