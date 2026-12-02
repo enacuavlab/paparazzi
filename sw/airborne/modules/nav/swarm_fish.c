@@ -498,13 +498,12 @@ static float saturate(float cmd, float increment, float limit_min, float limit_m
 
 /** compute speed setpoint from acceleration command
  */
-static void compute_speed_from_accel(struct SwarmFish *swarm,
-    const struct EnuCoor_f *vel, const struct SwarmFishParams *p, float ctrl_dt)
+static void compute_speed_from_accel(struct SwarmFish *swarm, const struct SwarmFishParams *p, float ctrl_dt)
 {
   const float course = get_course(p->use_heading);
   const float ch = cosf(course);
   const float sh = sinf(course);
-  const float speed = FLOAT_VECT2_NORM(*vel);
+  const float speed = FLOAT_VECT2_NORM(swarm->speed_sp);
 
   if (p->use_heading) {
     const float speed_incr = swarm->accel_cmd.x * ctrl_dt;
@@ -513,14 +512,15 @@ static void compute_speed_from_accel(struct SwarmFish *swarm,
     const float speed_cmd = saturate(speed + speed_incr, speed_incr, p->min_speed, p->max_speed);
     swarm->speed_sp.x = speed_cmd * ch;
     swarm->speed_sp.y = speed_cmd * sh;
-    swarm->speed_sp.z = saturate(vel->z + vz_incr, vz_incr, p->min_vz, p->max_vz);
+    swarm->speed_sp.z = saturate(swarm->speed_sp.z + vz_incr, vz_incr, p->min_vz, p->max_vz);
     swarm->yaw_rate_sp = saturate(yaw_incr, yaw_incr, -p->max_yaw, p->max_yaw);
   } else {
     const float a_x = ch * swarm->accel_cmd.x - sh * swarm->accel_cmd.y;
     const float a_y = sh * swarm->accel_cmd.x + ch * swarm->accel_cmd.y;
-    swarm->speed_sp.x = saturate(vel->x + a_x * ctrl_dt, a_x, -p->max_speed, p->max_speed);
-    swarm->speed_sp.y = saturate(vel->y + a_y * ctrl_dt, a_y, -p->max_speed, p->max_speed);
-    swarm->speed_sp.z = saturate(vel->z + swarm->accel_cmd.z * ctrl_dt, swarm->accel_cmd.z, p->min_vz, p->max_vz);
+    swarm->speed_sp.x = saturate(swarm->speed_sp.x + a_x * ctrl_dt, a_x, -p->max_speed, p->max_speed);
+    swarm->speed_sp.y = saturate(swarm->speed_sp.y + a_y * ctrl_dt, a_y, -p->max_speed, p->max_speed);
+    swarm->speed_sp.z = saturate(swarm->speed_sp.z + swarm->accel_cmd.z * ctrl_dt, swarm->accel_cmd.z, p->min_vz, p->max_vz);
+    swarm->yaw_rate_sp = 0.f;
   }
 }
 
@@ -800,7 +800,7 @@ static void compute_interactions(struct SwarmFish *swarm, struct SwarmFishParams
   VECT3_ADD(swarm->accel_cmd, swarm->f_obstacle);
 
   // compute final speed setpoint
-  compute_speed_from_accel(swarm, vel, p, nav_dt);
+  compute_speed_from_accel(swarm, p, nav_dt);
 
   // send arena draw message for display
   RunOnceEvery(40, send_draw_arena(SWARM_FISH_ARENA_WP, p->arena_radius));
@@ -820,4 +820,9 @@ bool swarm_fish_velocity_run(void)
   return true;
 }
 
-
+void swarm_fish_enter(void)
+{
+  VECT3_COPY(swarm_fish.speed_sp, *stateGetSpeedEnu_f());
+  FLOAT_VECT3_ZERO(swarm_fish.accel_cmd);
+  swarm_fish.yaw_rate_sp = 0.f;
+}

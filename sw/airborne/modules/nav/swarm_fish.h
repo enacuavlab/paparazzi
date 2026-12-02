@@ -129,5 +129,11 @@ extern void swarm_fish_init(void);
  */
 extern bool swarm_fish_velocity_run(void);
 
+/**
+ * nav fish enter
+ * resets the speed setpoint to current velocity
+ */
+extern void swarm_fish_enter(void);
+
 #endif  // SWARM_FISH_H
 
