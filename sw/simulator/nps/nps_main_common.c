@@ -212,7 +212,6 @@ bool nps_main_parse_options(int argc, char **argv)
       {"initial_pos_enu", 1, NULL, 0},
       {0, 0, 0, 0}
     };
-    int idx_pos = 0;
     int option_index = 0;
     int c = getopt_long(argc, argv, "jh",
                         long_options, &option_index);
