@@ -162,6 +162,10 @@
     <define name="BODY_TO_IMU_PHI" value="0." unit="deg" />
     <define name="BODY_TO_IMU_THETA" value="0." unit="deg" />
     <define name="BODY_TO_IMU_PSI" value="0." unit="deg" />
+
+    <!-- RPM notch filtering from DShot bidir RPM feedback -->
+    <define name="GYRO_RPM_HARMONICS" value="2" />
+    <define name="ACCEL_RPM_HARMONICS" value="1" />
   </section>
 
   <include href="conf/mag/toulouse_muret.xml" />
