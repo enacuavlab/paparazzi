@@ -290,6 +290,8 @@
         <arg flag="1"/>
         <arg flag="-ac" constant="3"/>
         <arg flag="3"/>
+        <arg flag="-ac" constant="36"/>
+        <arg flag="36"/>
         <arg flag="-s" constant="192.168.1.240"/>
       </program>
       <program name="Thermal Viewer">
