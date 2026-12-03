@@ -17,7 +17,7 @@
     <waypoint name="SRC1" x="1.5" y="0"/>
     <waypoint name="SRC2" x="-3" y="-1"/>
     <waypoint name="WATER" x="1.5" y="0"/>
-    <waypoint name="DROP" x="-2" y="2.5"/>
+    <waypoint name="DROP" x="-2.5" y="2"/>
 
     <waypoint name="_N1" x="4.5" y="5.2"/>
     <waypoint name="_N2" x="4.5" y="-5.2"/>
