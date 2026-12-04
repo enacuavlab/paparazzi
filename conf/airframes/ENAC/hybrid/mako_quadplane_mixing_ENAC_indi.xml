@@ -316,7 +316,7 @@
       <!-- Elevons -->
       <define name="K_ELEVON_DEFLECT"   value="(RadOfDeg(45.f) / 9600.f)"/>  <!-- delta = k*pprz [rad/pprz], = delta_max / MAX_PPRZ / 20 degree of max debatement-->
       <define name="K_ELEVON_ROLL"      value="0.00100f" />  <!-- dMx/ddelta = k_roll * V^2 [N.m/rad per (m/s)^2] 0.00136f -->
-      <define name="K_ELEVON_PITCH"     value="0.00057f" />  <!-- dMy/ddelta = k_pitch * V^2 [N.m/rad per (m/s)^2] 0.00104f -->
+      <define name="K_ELEVON_PITCH"     value="0.0005f" />  <!-- dMy/ddelta = k_pitch * V^2 [N.m/rad per (m/s)^2] 0.00057f -->
       <define name="K_ELEVON_PROPWASH"  value="0.f" />  <!-- dMy/ddelta += k_propwash * T_x * V (default 0) -->
       <define name="K_ELEVON_DIFF_DRAG_YAW" value="0.f" />  <!-- dMz/ddelta = +/- k_yaw * V^2 * delta [N.m/rad]; + for right elevon -->
       <define name="K_ELEVON_V_FULL"    value="10.f" />  <!-- Elevons travel opening with dynamic pressure, full available at x m/s -->
@@ -361,7 +361,7 @@
   <section name="GUIDANCE_INDI" prefix="GUIDANCE_INDI_">
     <define name="THRUST_DYNAMICS_FREQ" value="30.5"/>
     <define name="PUSHER_INDEX" value="6"/> <!-- Pusher column index in G1G2 matrix -->
-    <define name="MAX_AIRSPEED" value="15"/> <!-- m/s - Maximum airspeed command used by the guidance controller to limit forward-flight speed requests. -->
+    <define name="MAX_AIRSPEED" value="16"/> <!-- m/s - Maximum airspeed command used by the guidance controller to limit forward-flight speed requests. -->
     <define name="HEADING_BANK_GAIN" value="5.0"/> <!-- 1.0 Gain converting heading error into a lateral acceleration demand for coordinated turns. -->
 	<define name="MIN_PITCH" value="-20"/>
 	<define name="MAX_PITCH" value="20"/>
