@@ -79,6 +79,21 @@
     <file name="swarm_fish.h"/>
   </header>
   <init fun="swarm_fish_init()"/>
+  <messages>
+    <message name="SWARM_FISH">
+      <description>
+        State of the swarm fish navigation
+      </description>
+      <field name="f_social" type="float[3]">Social interactions</field>
+      <field name="f_nav" type="float[3]">Navigation force</field>
+      <field name="f_intruder" type="float[3]">Intruder repulsion</field>
+      <field name="f_obstales" type="float[3]">Obstacle repulsion</field>
+      <field name="accel_cmd" type="float[3]">Acceleration command</field>
+      <field name="speed_sp" type="float[3]" unit="m/s">Speed setpoint</field>
+      <field name="yaw_rate_sp" type="float" unit="rad/s" alt_unit="deg">Yaw rate setpoint</field>
+      <field name="neighbors" type="uint8[]">Influential neighbors</field>
+    </message>
+  </messages>
   <makefile>
     <file name="swarm_fish.c"/>
     <test firmware="rotorcraft">
