@@ -153,6 +153,10 @@
         <arg flag="-a" constant="BEBOP2_212"/>
         <arg flag="--initial_pos_enu" constant="2. -2. 0."/>
       </program>
+      <program name="Simulator">
+        <arg flag="-a" constant="BEBOP2_215"/>
+        <arg flag="--initial_pos_enu" constant="0. 2. 0."/>
+      </program>
       <program name="Data Link">
         <arg flag="-udp"/>
         <arg flag="-udp_broadcast"/>
@@ -165,9 +169,11 @@
         <arg flag="--ac" constant="210:4662:4663"/>
         <arg flag="--ac" constant="211:4664:4665"/>
         <arg flag="--ac" constant="212:4666:4667"/>
+        <arg flag="--ac" constant="215:4672:4673"/>
         <arg flag="--ac" constant="210:4682:4683"/>
         <arg flag="--ac" constant="211:4684:4685"/>
         <arg flag="--ac" constant="212:4686:4687"/>
+        <arg flag="--ac" constant="215:4692:4693"/>
       </program>
     </session>
     <session name="Test: Swarm">

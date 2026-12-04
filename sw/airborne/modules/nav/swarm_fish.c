@@ -282,6 +282,7 @@ void swarm_fish_init(void)
   swarm_fish_params.l_z_obs      = SWARM_FISH_L_Z_OBS;
 
   swarm_fish_params.nb_neighbors = SWARM_FISH_NB_NEIGHBORS;
+  swarm_fish_params.intruder_id  = SWARM_FISH_INTRUDER_ID;
   swarm_fish_params.max_speed    = SWARM_FISH_MAX_SPEED;
   swarm_fish_params.min_speed    = SWARM_FISH_MIN_SPEED;
   swarm_fish_params.max_vz       = SWARM_FISH_MAX_VZ;
@@ -782,7 +783,11 @@ static void compute_interactions(struct SwarmFish *swarm, struct SwarmFishParams
     if (delta_t < 1.f) {
       struct EnuCoor_f *pos_int = acInfoGetPositionEnu_f(p->intruder_id);
       struct EnuCoor_f *vel_int = acInfoGetVelocityEnu_f(p->intruder_id);
-      swarm->f_intruder = interaction_intruder(pos, vel, pos_int, vel_int, p);
+      // only if inside the arena
+      float intruder_dist = distance_to_arena(SWARM_FISH_ARENA_WP, p->arena_radius, pos_int);
+      if (intruder_dist > 0.f) {
+        swarm->f_intruder = interaction_intruder(pos, vel, pos_int, vel_int, p);
+      }
     }
   }
   // add to total acceleration

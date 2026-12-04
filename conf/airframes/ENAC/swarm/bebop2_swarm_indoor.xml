@@ -172,9 +172,14 @@
     <define name="D_Z" value="1."/>
     <define name="L_Z" value="2."/>
     <define name="Y_NAV" value="1.6"/>
+    <define name="Y_IN" value="1.0"/>
+    <define name="Y_Z_IN" value="1.5"/>
+    <define name="L_IN" value="2.5"/>
+    <define name="L_Z_IN" value="2."/>
     <define name="Y_OBS" value="0.8"/>
     <define name="L_OBS" value="1.5"/>
     <define name="L_Z_OBS" value="1.0"/>
+    <define name="INTRUDER_ID" value="215"/>
   </section>
 
   <section name="AUTOPILOT">
