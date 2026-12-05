@@ -45,17 +45,12 @@
     <module name="swarm_fish"/>
   </modules>
   <exceptions>
-    <exception cond="(!InsideFlight_Area(GetPosX(), GetPosY()) @OR (GetPosAlt() @GT GetAltRef() + 50)) @AND (nav_block @GEQ IndexOfBlock('Takeoff')) @AND (nav_block @LT IndexOfBlock('Flare'))" deroute="Standby"/>
+    <exception cond="(!InsideFlight_Area(GetPosX(), GetPosY()) @OR (GetPosHeight() @GT 30)) @AND (nav_block @GEQ IndexOfBlock('Takeoff')) @AND (nav_block @LT IndexOfBlock('Flare'))" deroute="Standby"/>
   </exceptions>
   <blocks>
     <block name="Wait GPS">
       <call_once fun="NavKillThrottle()"/>
       <while cond="!GpsFixValid()"/>
-    </block>
-    <block name="Geo init">
-      <!--while cond="LessThan(NavBlockTime(), 10)"/-->
-      <!--call_once fun="NavSetGroundReferenceHere()"/-->
-      <!--<call_once fun="NavSetAltitudeReferenceHere()"/>-->
     </block>
     <block name="Holding point">
       <call_once fun="NavKillThrottle()"/>
@@ -106,16 +101,17 @@
     <block name="Stay P10">
       <stay wp="p10"/>
     </block>
-    <!--block group="fish" name="Nav Fish" strip_button="Fish" on_enter="autopilot_set_mode(AP_MODE_GUIDED)" on_exit="autopilot_set_mode(AP_MODE_NAV)">
-      <call fun="nav_fish_velocity_run()"/>
-    </block-->
     <block group="fish" name="Nav Fish" strip_button="Fish">
       <guided flags="GUIDED_FLAG_XY_VEL|GUIDED_FLAG_YAW_RATE|GUIDED_FLAG_Z_VEL" commands="swarm_fish.speed_sp.y, swarm_fish.speed_sp.x, -swarm_fish.speed_sp.z, -swarm_fish.yaw_rate_sp" pre_call="swarm_fish_velocity_run()"/>
     </block>
-    <block name="Land here" strip_button="Land Here" strip_icon="land-right.png">
+    <block name="Stop Here" strip_button="Stop Here" group="home">
+     <call_once fun="NavSetWaypointHere(WP_STDBY)"/>
+     <deroute block="Standby"/>
+    </block>
+    <block name="Land Here" strip_button="Land Here" strip_icon="land-right.png">
       <call_once fun="NavSetWaypointHere(WP_TD)"/>
     </block>
-    <block name="Land">
+    <block name="Land" strip_button="Land" strip_icon="land-right.png" group="home">
       <go wp="TD"/>
     </block>
     <block name="Flare">

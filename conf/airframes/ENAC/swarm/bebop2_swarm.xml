@@ -15,7 +15,7 @@
 
     <target name="ap" board="bebop2">
       <configure name="HOST" value="192.168.10.$(AC_ID)"/>
-      <configure name="MODEM_HOST" value="192.168.10.255"/>
+      <configure name="MODEM_HOST" value="auto"/>
 
       <!-- open extra datalink on /dev/ttyACM0 -->
       <module name="extra_dl">
@@ -40,7 +40,7 @@
     </target>
 
     <module name="telemetry" type="transparent_udp"/>
-    <define name="PPRZLINK_ENABLE_FD"/>
+    <!--define name="PPRZLINK_ENABLE_FD"/--> <!-- FIXME check this -->
     <module name="radio_control" type="datalink"/>
 
     <module name="imu" type="bebop">
@@ -165,17 +165,16 @@
     <define name="DESCEND_VSPEED" value="-1.0"/>
   </section>
 
-  <section name="NAV_FISH" prefix="NAV_FISH_">
-    <define name="BODY_LENGTH" value="0.5"/>
-    <define name="FLUCT" value="0.0"/>
-    <define name="YW" value="0.2"/>
-    <define name="LW" value="9.0"/>
-    <define name="D0ALI" value="3.0"/>
-    <define name="LALI" value="18.0"/>
-    <define name="D0ATT" value="9.0"/>
-    <define name="LATT" value="18.0"/>
-    <define name="MIND2D" value="3.0"/>
-    <define name="WALL_DISTANCE" value="50.0"/>
+  <section name="SWARM_FISH" prefix="SWARM_FISH_">
+    <define name="NB_NEIGHBORS" value="2"/>
+    <define name="ARENA_RADIUS" value="50."/>
+    <define name="SPEED" value="2.0"/>
+    <define name="MAX_SPEED" value="4.0"/>
+    <define name="MIN_SPEED" value="0.5"/>
+    <define name="ALT" value="10."/>
+    <define name="MAX_ALT" value="20."/>
+    <define name="MIN_ALT" value="5."/>
+    <define name="INTRUDER_ID" value="20"/>
   </section>
 
   <section name="AUTOPILOT">
