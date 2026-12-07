@@ -246,6 +246,20 @@ struct SwarmFishParams swarm_fish_params;
 struct SwarmFishNav swarm_fish_nav;
 struct SwarmFish swarm_fish;
 
+
+static inline void send_swarm_message(struct transport_tx *trans, struct link_device *dev)
+{
+  pprz_msg_send_SWARM_FISH(trans, dev, AC_ID,
+      (float *)&swarm_fish.f_social,
+      (float *)&swarm_fish.f_nav,
+      (float *)&swarm_fish.f_intruder,
+      (float *)&swarm_fish.f_obstacle,
+      (float *)&swarm_fish.accel_cmd,
+      (float *)&swarm_fish.speed_sp,
+      &swarm_fish.yaw_rate_sp,
+      Max(1, swarm_fish_params.nb_neighbors), swarm_fish.neighbors);
+}
+
 /** initialization of parameters and state variables
 */
 void swarm_fish_init(void)
@@ -310,21 +324,12 @@ void swarm_fish_init(void)
   for (int i = 0; i < SWARM_FISH_MAX_NEIGHBORS; i++) {
     swarm_fish.neighbors[i] = 0;
   }
+
+#if PERIODIC_TELEMETRY
+  register_periodic_telemetry(DefaultPeriodic, PPRZ_MSG_ID_SWARM_FISH, send_swarm_message);
+#endif
 }
 
-
-static inline void send_swarm_message(void)
-{
-  DOWNLINK_SEND_SWARM_FISH(DefaultChannel, DefaultDevice,
-      (float *)&swarm_fish.f_social,
-      (float *)&swarm_fish.f_nav,
-      (float *)&swarm_fish.f_intruder,
-      (float *)&swarm_fish.f_obstacle,
-      (float *)&swarm_fish.accel_cmd,
-      (float *)&swarm_fish.speed_sp,
-      &swarm_fish.yaw_rate_sp,
-      Max(1, swarm_fish_params.nb_neighbors), swarm_fish.neighbors);
-}
 
 static void send_draw_arena(uint8_t wp_id, float radius)
 {
@@ -819,9 +824,9 @@ static void compute_interactions(struct SwarmFish *swarm, struct SwarmFishParams
 bool swarm_fish_velocity_run(void)
 {
   compute_interactions(&swarm_fish, &swarm_fish_params, &swarm_fish_nav);
-//#if SWARM_FISH_SYNC_SEND
-  send_swarm_message();
-//#endif
+#if SWARM_FISH_SYNC_SEND
+  send_swarm_message(&(DefaultChannel).trans_tx, &(DefaultDevice).device);
+#endif
   return true;
 }
 

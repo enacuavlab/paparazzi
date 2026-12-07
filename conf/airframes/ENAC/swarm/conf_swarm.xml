@@ -117,7 +117,7 @@
    telemetry="telemetry/rotorcraft_swarm.xml"
    flight_plan="flight_plans/ENAC/swarm_enac_indoor.xml"
    settings="settings/rotorcraft_basic.xml"
-   settings_modules="modules/air_data.xml modules/electrical.xml modules/gps.xml modules/guidance_indi_base.xml modules/guidance_rotorcraft.xml modules/imu_common.xml modules/ins_ext_pose.xml modules/nav_rotorcraft.xml modules/stabilization_indi.xml modules/swarm_fish.xml"
+   settings_modules="modules/air_data.xml modules/electrical.xml modules/gps.xml modules/guidance_indi_base.xml modules/guidance_rotorcraft.xml modules/imu_common.xml modules/ins_ext_pose.xml modules/logger_sd_chibios.xml modules/nav_rotorcraft.xml modules/stabilization_indi.xml modules/swarm_fish.xml"
    gui_color="#ffff00000000"
   />
   <aircraft
@@ -128,7 +128,7 @@
    telemetry="telemetry/rotorcraft_swarm.xml"
    flight_plan="flight_plans/ENAC/swarm_enac_indoor.xml"
    settings="settings/rotorcraft_basic.xml"
-   settings_modules="modules/air_data.xml modules/electrical.xml modules/gps.xml modules/guidance_indi_base.xml modules/guidance_rotorcraft.xml modules/imu_common.xml modules/ins_ext_pose.xml modules/nav_rotorcraft.xml modules/stabilization_indi.xml modules/swarm_fish.xml"
+   settings_modules="modules/air_data.xml modules/electrical.xml modules/gps.xml modules/guidance_indi_base.xml modules/guidance_rotorcraft.xml modules/imu_common.xml modules/ins_ext_pose.xml modules/logger_sd_chibios.xml modules/nav_rotorcraft.xml modules/stabilization_indi.xml modules/swarm_fish.xml"
    gui_color="#ffff0000b76c"
   />
   <aircraft
@@ -150,7 +150,7 @@
    telemetry="telemetry/rotorcraft_swarm.xml"
    flight_plan="flight_plans/ENAC/swarm_enac_indoor.xml"
    settings="settings/rotorcraft_basic.xml"
-   settings_modules="modules/air_data.xml modules/electrical.xml modules/gps.xml modules/guidance_indi_base.xml modules/guidance_rotorcraft.xml modules/imu_common.xml modules/ins_ext_pose.xml modules/nav_rotorcraft.xml modules/stabilization_indi.xml modules/swarm_fish.xml"
+   settings_modules="modules/air_data.xml modules/electrical.xml modules/gps.xml modules/guidance_indi_base.xml modules/guidance_rotorcraft.xml modules/imu_common.xml modules/ins_ext_pose.xml modules/logger_sd_chibios.xml modules/nav_rotorcraft.xml modules/stabilization_indi.xml modules/swarm_fish.xml"
    gui_color="#2a10be4d0e5f"
   />
   <aircraft
