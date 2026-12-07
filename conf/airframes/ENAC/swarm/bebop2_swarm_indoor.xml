@@ -149,7 +149,7 @@
   </section>
 
   <section name="NAVIGATION" prefix="NAV_">
-    <define name="CARROT_DIST" value="0.5"/>
+    <define name="CARROT_DIST" value="1.5"/>
     <define name="CLIMB_VSPEED" value="0.8"/>
     <define name="DESCEND_VSPEED" value="-0.6"/>
   </section>
