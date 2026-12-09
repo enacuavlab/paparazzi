@@ -23,6 +23,9 @@
         <configure name="EXTRA_DL_BAUD" value="B115200"/>
       </module>
       <module name="uart"/>
+
+      <module name="flight_recorder"/>
+      <define name="TRAFFIC_INFO_USE_FLIGHTRECORDER"/>
     </target>
 
     <target name="nps" board="pc">
@@ -68,7 +71,7 @@
     <module name="guidance" type="indi"/>
 
     <module name="traffic_info">
-      <define name="TRAFFIC_INFO_USE_LOG"/>
+      <!--define name="TRAFFIC_INFO_USE_LOG"/-->
     </module>
 
     <!--module name="logger_control_effectiveness">
