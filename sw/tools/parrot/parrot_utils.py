@@ -32,6 +32,7 @@ import os
 import sys
 from ftplib import FTP
 from time import sleep
+from dateutil import parser
 import ftplib
 import argparse
 import re
@@ -160,28 +161,36 @@ class ParrotUtils:
         try:
             fd = open(filename, 'wb')
             print('Downloading \'' + f[1] + "\' from " + folder + " to " + f[0])
-            self.ftp.retrbinary("RETR " + folder + "/" + f[1], fd.write)
+            remote_path = os.path.join(folder, f[1])
+            timestamp = self.ftp.voidcmd("MDTM " + remote_path)[4:].strip()
+            mtime = parser.parse(timestamp)
+            cmd = "RETR " + folder + "/" + f[1]
+            self.ftp.retrbinary(cmd.strip(), fd.write)
             print('#pragma message: Download of "' + f[1] + '" from the ' + self.uav_name + ' success!')
         except IOError:
             print('#error: Fail to open local file "' + filename + '"')
-        except:
+        except Exception as e:
             os.remove(filename)
-            print('#error: Download of "' + filename + '" from ' + self.uav_name + ' Failed!')
+            print('#error: Download of "' + filename + '" from ' + self.uav_name + ' Failed! (' + str(e) + ')')
         else:
             fd.close()
+            os.utime(filename, (mtime.timestamp(), mtime.timestamp()))
+
 
     # Download a folder from the drone
     def download_folder(self, dest, folder):
+        print("Downloading folder '" + folder + "' to '" + dest + "'")
         # find files
         files = self.execute_command('find ' + self.upload_path + folder + ' -name \'*.*\'')
         # Create dest dir if needed
         if not os.path.exists(dest):
             os.mkdir(dest)
         # Open file and download
-        for f in files.split():
-            file_dest = dest + '/' + file_name[1]
-            self.download(file_dest, folder)
-        print("#pragma message: End download of folder " + args.folder + " from " + self.uav_name)
+        for f in files.split('\n'):
+            if len(f) > 0:
+                file_dest = os.path.join(dest, os.path.basename(f)).strip()
+                self.download(file_dest, folder)
+        print("#pragma message: End download of folder " + folder + " from " + self.uav_name)
 
 
     # helper function to split file name and path
@@ -380,6 +389,8 @@ class ParrotUtils:
             self.upload_file(args.file, args.folder)
         elif args.command == 'download':
             self.download(args.file, args.save_file)
+        elif args.command == 'download_dir':
+            self.download_folder(args.dest, args.folder)
         elif args.command == 'upload_file_and_run':
             if hasattr(args, 'min_version') and hasattr(args, 'max_version'):
                 self.upload_and_run(args.file, args.folder, args.min_version, args.max_version)
