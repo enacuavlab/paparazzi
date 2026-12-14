@@ -739,7 +739,7 @@ static void compute_interactions(struct SwarmFish *swarm, struct SwarmFishParams
     // use if AC position is not older than 1s
     float delta_t = Max((int)(gps.tow - acInfoGetItow(ti_acs[ac].ac_id)) / 1000.f, 0.f);
     //printf("N=[%d, %d] (%.2f) {%u | %u} | ", ac, ti_acs[ac].ac_id, delta_t, gps.tow, acInfoGetItow(ti_acs[ac].ac_id));
-    //if (delta_t > 1.f) { continue; } // FIXME !!!
+    if (delta_t > 5.f) { continue; } // FIXME !!!
 
     uint8_t id_other = ti_acs[ac].ac_id;
     struct EnuCoor_f *pos_other = acInfoGetPositionEnu_f(id_other);

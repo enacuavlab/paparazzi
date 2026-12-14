@@ -24,8 +24,8 @@
       </module>
       <module name="uart"/>
 
-      <module name="flight_recorder"/>
-      <define name="TRAFFIC_INFO_USE_FLIGHTRECORDER"/>
+      <!--module name="flight_recorder"/>
+      <define name="TRAFFIC_INFO_USE_FLIGHTRECORDER"/-->
     </target>
 
     <target name="nps" board="pc">
@@ -172,7 +172,7 @@
     <define name="NB_NEIGHBORS" value="2"/>
     <define name="ARENA_RADIUS" value="50."/>
     <define name="SPEED" value="2.0"/>
-    <define name="MAX_SPEED" value="4.0"/>
+    <define name="MAX_SPEED" value="8.0"/>
     <define name="MIN_SPEED" value="0.5"/>
     <define name="ALT" value="10."/>
     <define name="MAX_ALT" value="20."/>
