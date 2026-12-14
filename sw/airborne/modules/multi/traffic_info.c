@@ -72,8 +72,8 @@ static void send_acinfo_lla(struct transport_tx *trans, struct link_device *dev)
   int16_t course = (int16_t)DeciDegOfRad(stateGetHorizontalSpeedDir_f());
   struct LlaCoor_i* lla = stateGetPositionLla_i();
   uint32_t itow = gps.tow;
-  uint16_t speed = (uint16_t)(stateGetHorizontalSpeedNorm_f()*10.f);
-  int16_t climb = (int16_t)(stateGetSpeedEnu_f()->z*10.f);
+  uint16_t speed = (uint16_t)(CM_OF_M(stateGetHorizontalSpeedNorm_f()));
+  int16_t climb = (int16_t)(CM_OF_M(stateGetSpeedEnu_f()->z));
   int32_t alt = (int32_t)(lla->alt/10);
   uint8_t ac_id = AC_ID;
 
